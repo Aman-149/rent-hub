@@ -335,32 +335,20 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), async (req: A
       return res.status(400).json({ error: 'Title, description, property type, price, and neighborhood are required.' });
     }
 
+    if (!Array.isArray(images) || images.length === 0) {
+      return res.status(400).json({ error: 'Please add at least one photo of the property.' });
+    }
+
     const propId = `prop_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
-    // Prepare images
-    let formattedImages: PropertyImage[] = [];
-    if (Array.isArray(images) && images.length > 0) {
-      formattedImages = images.map((img: any, idx: number) => ({
-        id: `img_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-        propertyId: propId,
-        imageUrl: typeof img === 'string' ? img : img.imageUrl,
-        isPrimary: idx === 0 || img.isPrimary === true,
-        caption: typeof img === 'object' ? img.caption : '',
-        sortOrder: idx + 1
-      }));
-    } else {
-      // Fallback default high quality interior image
-      formattedImages = [
-        {
-          id: `img_${Date.now()}_0_${Math.random().toString(36).substring(2, 7)}`,
-          propertyId: propId,
-          imageUrl: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80',
-          isPrimary: true,
-          caption: 'Main Living Space',
-          sortOrder: 1
-        }
-      ];
-    }
+    const formattedImages: PropertyImage[] = images.map((img: any, idx: number) => ({
+      id: `img_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
+      propertyId: propId,
+      imageUrl: typeof img === 'string' ? img : img.imageUrl,
+      isPrimary: idx === 0 || img.isPrimary === true,
+      caption: typeof img === 'object' ? img.caption : '',
+      sortOrder: idx + 1
+    }));
 
     const newProperty: Property = {
       id: propId,
@@ -442,6 +430,10 @@ router.put('/:id', authenticate, async (req: AuthenticatedRequest, res: Response
         (property.status === 'pending_approval' || status === 'pending_approval')) {
       return res.status(403).json({ error: "This listing was taken down by an administrator, so you can't change its status." });
     }
+    if (Array.isArray(images) && images.length === 0) {
+      return res.status(400).json({ error: 'Please add at least one photo of the property.' });
+    }
+
     const updates: Partial<Property> = {};
     if (title !== undefined) updates.title = title.trim();
     if (description !== undefined) updates.description = description.trim();

@@ -352,7 +352,7 @@ export const PropertyDetailsPage: React.FC = () => {
               <div className="p-3 bg-zinc-50 rounded-2xl border border-zinc-100 text-center">
                 <Maximize2 className="w-5 h-5 text-emerald-600 mx-auto mb-1" />
                 <span className="text-xs text-zinc-500 block">Size Area</span>
-                <span className="text-sm font-bold text-zinc-900">{property.sizeSqFt ? `${property.sizeSqFt} m²` : 'Spacious'}</span>
+                <span className="text-sm font-bold text-zinc-900">{property.sizeSqFt ? `${property.sizeSqFt} m²` : 'Not stated'}</span>
               </div>
               <div className="p-3 bg-zinc-50 rounded-2xl border border-zinc-100 text-center">
                 <Calendar className="w-5 h-5 text-emerald-600 mx-auto mb-1" />
@@ -372,30 +372,34 @@ export const PropertyDetailsPage: React.FC = () => {
             {/* Amenities Grid */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-4">
               <h3 className="text-lg font-bold text-zinc-900">Amenities & Features</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-                {(property.amenities && property.amenities.length > 0 ? property.amenities : ['Wi-Fi', 'Water Tank', 'Backup Generator', 'Parking', 'Security 24/7']).map(amenity => (
-                  <div
-                    key={amenity}
-                    className="flex items-center gap-2.5 p-3 rounded-xl bg-zinc-50 border border-zinc-100 text-xs font-semibold text-zinc-800"
-                  >
-                    {getAmenityIcon(amenity)}
-                    <span>{amenity}</span>
-                  </div>
-                ))}
-              </div>
+              {property.amenities?.length ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                  {property.amenities.map(amenity => (
+                    <div
+                      key={amenity}
+                      className="flex items-center gap-2.5 p-3 rounded-xl bg-zinc-50 border border-zinc-100 text-xs font-semibold text-zinc-800"
+                    >
+                      {getAmenityIcon(amenity)}
+                      <span>{amenity}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-600">The landlord hasn't listed any amenities.</p>
+              )}
             </div>
 
             {/* Location & Neighborhood Info */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200 shadow-sm space-y-4">
-              <h3 className="text-lg font-bold text-zinc-900">Location Highlights</h3>
+              <h3 className="text-lg font-bold text-zinc-900">Location</h3>
               <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-100 space-y-2">
                 <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm">
-                  <MapPin className="w-4 h-4 text-emerald-700" />
-                  <span>{property.neighborhood}, Addis Ababa</span>
+                  <MapPin className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>{property.neighborhood}, {property.city}</span>
                 </div>
-                <p className="text-xs text-emerald-950/80 leading-relaxed">
-                  Located in a prime residential area with easy access to major roads, public transit, supermarkets, and essential utilities.
-                </p>
+                {property.address && property.address !== `${property.neighborhood}, ${property.city}` && (
+                  <p className="text-xs text-emerald-950/80 leading-relaxed">{property.address}</p>
+                )}
               </div>
             </div>
 

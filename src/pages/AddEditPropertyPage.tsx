@@ -79,14 +79,14 @@ export const AddEditPropertyPage: React.FC = () => {
   const [city, setCity] = useState('Addis Ababa');
   const [neighborhood, setNeighborhood] = useState('Bole');
   const [address, setAddress] = useState('');
-  const [bedrooms, setBedrooms] = useState('2');
-  const [bathrooms, setBathrooms] = useState('2');
+  const [bedrooms, setBedrooms] = useState('');
+  const [bathrooms, setBathrooms] = useState('');
   const [sizeSqFt, setSizeSqFt] = useState('');
-  const [isFurnished, setIsFurnished] = useState(true);
+  const [isFurnished, setIsFurnished] = useState(false);
   const [availableFrom, setAvailableFrom] = useState(new Date().toISOString().split('T')[0]);
   const [contactPreference, setContactPreference] = useState('RentHub Chat & Phone');
-  const [amenities, setAmenities] = useState<string[]>(['Wi-Fi', 'Water Tank', 'Backup Generator', 'Parking']);
-  const [images, setImages] = useState<string[]>([PRESET_PROPERTY_IMAGES[0]]);
+  const [amenities, setAmenities] = useState<string[]>([]);
+  const [images, setImages] = useState<string[]>([]);
   const [customImageUrl, setCustomImageUrl] = useState('');
   const [isUploadingFiles, setIsUploadingFiles] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -114,7 +114,7 @@ export const AddEditPropertyPage: React.FC = () => {
         setAvailableFrom(p.availableFrom ? p.availableFrom.split('T')[0] : new Date().toISOString().split('T')[0]);
         setContactPreference(p.contactPreference || 'RentHub Chat & Phone');
         setAmenities(p.amenities || []);
-        setImages(p.images?.map(img => img.imageUrl) || [PRESET_PROPERTY_IMAGES[0]]);
+        setImages(p.images?.map(img => img.imageUrl) || []);
       } catch (err: any) {
         showToast(err.message || 'Failed to load listing for editing', 'error');
       } finally {
@@ -188,10 +188,6 @@ export const AddEditPropertyPage: React.FC = () => {
   };
 
   const removeImage = (index: number) => {
-    if (images.length === 1) {
-      showToast('You must have at least one photo for the listing', 'error');
-      return;
-    }
     setImages(prev => prev.filter((_, i) => i !== index));
   };
 

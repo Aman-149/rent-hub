@@ -167,10 +167,12 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, layout = '
               <Bath className="w-4 h-4 text-zinc-400 shrink-0" />
               <span>{property.bathrooms} {property.bathrooms === 1 ? 'Bath' : 'Baths'}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Maximize2 className="w-4 h-4 text-zinc-400 shrink-0" />
-              <span>{property.sizeSqFt ? `${property.sizeSqFt} m²` : 'Spacious'}</span>
-            </div>
+            {property.sizeSqFt ? (
+              <div className="flex items-center gap-1.5">
+                <Maximize2 className="w-4 h-4 text-zinc-400 shrink-0" />
+                <span>{property.sizeSqFt} m²</span>
+              </div>
+            ) : null}
           </div>
         </div>
 
