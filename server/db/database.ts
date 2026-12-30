@@ -210,6 +210,8 @@ class Database {
       this.backend = new JsonStore(DB_FILE_PATH);
       console.log('[RentHub Database] Running on Embedded Persistent Storage (server/data/db.json).');
     }
+    // Earlier versions saved this invented number for accounts without a phone.
+    await this.store.update('users', { phone: '+251 900 000 000' }, { phone: '' });
     await this.bootstrapAdminFromEnv();
   }
 

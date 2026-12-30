@@ -59,10 +59,10 @@ router.post('/register', async (req, res) => {
       email: email.trim().toLowerCase(),
       passwordHash,
       role,
-      phone: phone ? phone.trim() : '+251 900 000 000',
+      phone: phone ? phone.trim() : '',
       avatar: randomAvatar,
-      bio: bio ? bio.trim() : (role === 'landlord' ? 'Property owner committed to quality housing.' : 'Looking for comfortable and secure housing.'),
-      isVerified: true,
+      bio: bio ? bio.trim() : '',
+      isVerified: false,
       status: 'active',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
