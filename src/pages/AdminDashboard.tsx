@@ -73,6 +73,8 @@ export const AdminDashboard: React.FC = () => {
 
   const handleToggleUserStatus = async (userId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'active' ? 'suspended' : 'active';
+    const name = users.find(u => u.id === userId)?.name || 'this user';
+    if (nextStatus === 'suspended' && !window.confirm(`Suspend ${name}? They will be signed out and unable to log in until you activate them again.`)) return;
     try {
       await api.updateUserStatus(userId, nextStatus);
       showToast(`User status updated to ${nextStatus.toUpperCase()}`, 'success');
@@ -182,6 +184,11 @@ export const AdminDashboard: React.FC = () => {
   const handleImportDatabase = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!window.confirm(`Restore from "${file.name}"? This replaces all current users, listings and messages with the backup. Anything added since it was made is lost. Export a backup first if unsure.`)) {
+      e.target.value = '';
+      return;
+    }
 
     try {
       const text = await file.text();
