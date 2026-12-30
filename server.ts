@@ -20,7 +20,7 @@ import { db } from './server/db/database';
 
 async function startServer() {
   const app = express();
-  const PORT = process.env.PORT || 5000;
+  const PORT = Number(process.env.PORT) || 5000;
 
   // Trust the first proxy hop (Render/Vercel) so req.ip reflects the real client
   app.set('trust proxy', 1);
