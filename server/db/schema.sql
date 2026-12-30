@@ -3,12 +3,12 @@
 
 CREATE TABLE IF NOT EXISTS users (
     id VARCHAR(64) PRIMARY KEY,
-    name VARCHAR(120) NOT NULL,
+    name TEXT NOT NULL,
     email VARCHAR(180) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL CHECK (role IN ('renter', 'landlord', 'admin')),
-    phone VARCHAR(40),
-    avatar VARCHAR(500),
+    phone TEXT,
+    avatar TEXT,
     bio TEXT,
     is_verified BOOLEAN DEFAULT FALSE,
     status VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
@@ -19,20 +19,20 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS properties (
     id VARCHAR(64) PRIMARY KEY,
     landlord_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title VARCHAR(200) NOT NULL,
+    title TEXT NOT NULL,
     description TEXT NOT NULL,
     property_type VARCHAR(50) NOT NULL CHECK (property_type IN ('Apartment', 'House', 'Villa', 'Studio', 'Condominium', 'Room')),
     price NUMERIC(12, 2) NOT NULL,
-    currency VARCHAR(10) DEFAULT 'ETB',
-    city VARCHAR(100) NOT NULL DEFAULT 'Addis Ababa',
-    neighborhood VARCHAR(100) NOT NULL,
-    address VARCHAR(255),
-    bedrooms INTEGER NOT NULL DEFAULT 1,
-    bathrooms INTEGER NOT NULL DEFAULT 1,
-    size_sqft INTEGER,
+    currency TEXT DEFAULT 'ETB',
+    city TEXT NOT NULL DEFAULT 'Addis Ababa',
+    neighborhood TEXT NOT NULL,
+    address TEXT,
+    bedrooms NUMERIC NOT NULL DEFAULT 1,
+    bathrooms NUMERIC NOT NULL DEFAULT 1,
+    size_sqft NUMERIC,
     is_furnished BOOLEAN DEFAULT FALSE,
-    available_from DATE DEFAULT CURRENT_DATE,
-    contact_preference VARCHAR(50) DEFAULT 'Platform Chat',
+    available_from TEXT,
+    contact_preference TEXT DEFAULT 'Platform Chat',
     status VARCHAR(30) DEFAULT 'active' CHECK (status IN ('active', 'rented', 'pending_approval', 'archived')),
     views_count INTEGER DEFAULT 0,
     is_featured BOOLEAN DEFAULT FALSE,
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS property_images (
     property_id VARCHAR(64) NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
     image_url TEXT NOT NULL,
     is_primary BOOLEAN DEFAULT FALSE,
-    caption VARCHAR(200),
+    caption TEXT,
     sort_order INTEGER DEFAULT 0
 );
 
@@ -59,7 +59,8 @@ CREATE TABLE IF NOT EXISTS amenities (
 CREATE TABLE IF NOT EXISTS property_amenities (
     id VARCHAR(64) PRIMARY KEY,
     property_id VARCHAR(64) NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
-    amenity_name VARCHAR(80) NOT NULL
+    amenity_name TEXT NOT NULL,
+    sort_order INTEGER DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS favorites (
@@ -96,10 +97,17 @@ CREATE TABLE IF NOT EXISTS inquiries (
     renter_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     landlord_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     message TEXT NOT NULL,
-    preferred_viewing_date DATE,
-    preferred_contact_time VARCHAR(100),
+    preferred_viewing_date TEXT,
+    preferred_contact_time TEXT,
     status VARCHAR(40) DEFAULT 'pending' CHECK (status IN ('pending', 'contacted', 'viewing_scheduled', 'approved', 'rejected', 'closed')),
     landlord_notes TEXT,
+    lease_duration_months NUMERIC,
+    occupants_count NUMERIC,
+    employment_status TEXT,
+    monthly_income NUMERIC,
+    has_pets BOOLEAN,
+    pet_details TEXT,
+    inquiry_type TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -116,7 +124,7 @@ CREATE TABLE IF NOT EXISTS reports (
     id VARCHAR(64) PRIMARY KEY,
     property_id VARCHAR(64) NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
     reporter_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    reason VARCHAR(80) NOT NULL,
+    reason TEXT NOT NULL,
     details TEXT,
     status VARCHAR(30) DEFAULT 'pending' CHECK (status IN ('pending', 'reviewed', 'action_taken', 'dismissed')),
     admin_notes TEXT,
@@ -126,13 +134,44 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS notifications (
     id VARCHAR(64) PRIMARY KEY,
     user_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title VARCHAR(150) NOT NULL,
+    title TEXT NOT NULL,
     message TEXT NOT NULL,
     type VARCHAR(50) NOT NULL,
-    link VARCHAR(255),
+    link TEXT,
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id VARCHAR(64) PRIMARY KEY,
+    property_id VARCHAR(64) NOT NULL REFERENCES properties(id) ON DELETE CASCADE,
+    landlord_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    renter_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Upgrades for databases created by an earlier version of this file.
+-- CREATE TABLE IF NOT EXISTS leaves existing tables unchanged.
+ALTER TABLE users ALTER COLUMN name TYPE TEXT, ALTER COLUMN phone TYPE TEXT, ALTER COLUMN avatar TYPE TEXT;
+ALTER TABLE properties ALTER COLUMN available_from DROP DEFAULT;
+ALTER TABLE properties
+    ALTER COLUMN title TYPE TEXT, ALTER COLUMN currency TYPE TEXT, ALTER COLUMN city TYPE TEXT,
+    ALTER COLUMN neighborhood TYPE TEXT, ALTER COLUMN address TYPE TEXT, ALTER COLUMN contact_preference TYPE TEXT,
+    ALTER COLUMN available_from TYPE TEXT, ALTER COLUMN bedrooms TYPE NUMERIC, ALTER COLUMN bathrooms TYPE NUMERIC,
+    ALTER COLUMN size_sqft TYPE NUMERIC;
+ALTER TABLE property_images ALTER COLUMN caption TYPE TEXT;
+ALTER TABLE property_amenities ALTER COLUMN amenity_name TYPE TEXT;
+ALTER TABLE property_amenities ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0;
+ALTER TABLE inquiries ALTER COLUMN preferred_viewing_date TYPE TEXT, ALTER COLUMN preferred_contact_time TYPE TEXT;
+ALTER TABLE inquiries
+    ADD COLUMN IF NOT EXISTS lease_duration_months NUMERIC, ADD COLUMN IF NOT EXISTS occupants_count NUMERIC,
+    ADD COLUMN IF NOT EXISTS employment_status TEXT, ADD COLUMN IF NOT EXISTS monthly_income NUMERIC,
+    ADD COLUMN IF NOT EXISTS has_pets BOOLEAN, ADD COLUMN IF NOT EXISTS pet_details TEXT,
+    ADD COLUMN IF NOT EXISTS inquiry_type TEXT;
+ALTER TABLE reports ALTER COLUMN reason TYPE TEXT;
+ALTER TABLE notifications ALTER COLUMN title TYPE TEXT, ALTER COLUMN link TYPE TEXT;
 
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_properties_landlord ON properties(landlord_id);
@@ -145,3 +184,4 @@ CREATE INDEX IF NOT EXISTS idx_inquiries_landlord ON inquiries(landlord_id);
 CREATE INDEX IF NOT EXISTS idx_inquiries_renter ON inquiries(renter_id);
 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_reviews_property ON reviews(property_id);
