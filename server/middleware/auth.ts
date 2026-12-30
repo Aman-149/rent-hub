@@ -6,7 +6,7 @@ export interface AuthenticatedRequest extends Request {
   user?: User;
 }
 
-export function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Authentication required. Please log in.' });
@@ -19,7 +19,12 @@ export function authenticate(req: AuthenticatedRequest, res: Response, next: Nex
     return res.status(401).json({ error: 'Invalid or expired session. Please log in again.' });
   }
 
-  const user = db.getUserById(payload.id);
+  let user: User | undefined;
+  try {
+    user = await db.getUserById(payload.id);
+  } catch (error) {
+    return next(error);
+  }
   if (!user) {
     return res.status(401).json({ error: 'User account not found.' });
   }
@@ -32,15 +37,19 @@ export function authenticate(req: AuthenticatedRequest, res: Response, next: Nex
   next();
 }
 
-export function optionalAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export async function optionalAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
     const payload = verifyToken(token);
     if (payload) {
-      const user = db.getUserById(payload.id);
-      if (user && user.status !== 'suspended') {
-        req.user = user;
+      try {
+        const user = await db.getUserById(payload.id);
+        if (user && user.status !== 'suspended') {
+          req.user = user;
+        }
+      } catch (error) {
+        return next(error);
       }
     }
   }
@@ -48,7 +57,7 @@ export function optionalAuth(req: AuthenticatedRequest, res: Response, next: Nex
 }
 
 export function requireRole(roles: Array<'renter' | 'landlord' | 'admin'>) {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required.' });
     }

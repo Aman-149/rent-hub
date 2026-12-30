@@ -19,6 +19,8 @@ import chatRoutes from './server/routes/chat';
 import { db } from './server/db/database';
 
 async function startServer() {
+  await db.init();
+
   const app = express();
   const PORT = Number(process.env.PORT) || 5000;
 
@@ -58,8 +60,14 @@ async function startServer() {
   app.use('/uploads', express.static(uploadsDir));
 
   // Health check API with database diagnostic details
-  app.get('/api/health', (_req, res) => {
-    const dbStatus = db.getDatabaseStatus();
+  app.get('/api/health', async (_req, res) => {
+    let dbStatus;
+    try {
+      dbStatus = await db.getDatabaseStatus();
+    } catch (error) {
+      console.error('Health check: database unreachable:', error);
+      return res.status(503).json({ status: 'error', error: 'Database unreachable.' });
+    }
     res.json({
       status: 'ok',
       service: 'RentHub Full-Stack Server',
@@ -114,4 +122,7 @@ async function startServer() {
   });
 }
 
-startServer();
+startServer().catch(err => {
+  console.error('Failed to start RentHub:', err);
+  process.exit(1);
+});

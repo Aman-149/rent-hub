@@ -5,7 +5,7 @@ import { authenticate, requireRole, AuthenticatedRequest } from '../middleware/a
 const router = Router();
 
 // POST /api/reports - report a suspicious or inappropriate property listing
-router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.post('/', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -15,12 +15,12 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
       return res.status(400).json({ error: 'Property ID and reason are required.' });
     }
 
-    const property = db.getPropertyById(propertyId);
+    const property = await db.getPropertyById(propertyId);
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 
-    const report = db.createReport(propertyId, req.user.id, reason, details);
+    const report = await db.createReport(propertyId, req.user.id, reason, details);
 
     return res.status(201).json({
       message: 'Report submitted successfully. Our trust & safety team will review it.',
@@ -33,12 +33,12 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // GET /api/admin/reports - admin only
-router.get('/admin', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.get('/admin', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const reports = db.getReports();
-    const enriched = reports.map(r => {
-      const property = db.getPropertyById(r.propertyId);
-      const reporter = db.getUserById(r.reporterId);
+    const reports = await db.getReports();
+    const enriched = await Promise.all(reports.map(async r => {
+      const property = await db.getPropertyById(r.propertyId);
+      const reporter = await db.getUserById(r.reporterId);
       return {
         ...r,
         property: property ? {
@@ -54,7 +54,7 @@ router.get('/admin', authenticate, requireRole(['admin']), (req: AuthenticatedRe
           email: reporter.email
         } : null
       };
-    });
+    }));
 
     return res.json({ reports: enriched });
   } catch (error) {
@@ -64,17 +64,17 @@ router.get('/admin', authenticate, requireRole(['admin']), (req: AuthenticatedRe
 });
 
 // PUT /api/admin/reports/:id - admin only
-router.put('/admin/:id', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.put('/admin/:id', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { status, adminNotes } = req.body;
 
-    const report = db.getReports().find(r => r.id === id);
+    const report = (await db.getReports()).find(r => r.id === id);
     if (!report) {
       return res.status(404).json({ error: 'Report not found.' });
     }
 
-    const updated = db.updateReport(id, {
+    const updated = await db.updateReport(id, {
       status,
       adminNotes
     });

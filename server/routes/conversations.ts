@@ -5,18 +5,18 @@ import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 const router = Router();
 
 // GET /api/conversations
-router.get('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.get('/', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-    const conversations = db.getConversations(req.user.id);
+    const conversations = await db.getConversations(req.user.id);
 
-    const enriched = conversations.map(c => {
+    const enriched = (await Promise.all(conversations.map(async c => {
       const isLandlord = c.landlordId === req.user!.id;
       const otherUserId = isLandlord ? c.renterId : c.landlordId;
-      const otherUser = db.getUserById(otherUserId);
-      const property = c.propertyId ? db.getPropertyById(c.propertyId) : null;
-      const messages = db.getMessages(c.id);
+      const otherUser = await db.getUserById(otherUserId);
+      const property = c.propertyId ? await db.getPropertyById(c.propertyId) : null;
+      const messages = await db.getMessages(c.id);
       const lastMessage = messages[messages.length - 1] || null;
       const unreadCount = messages.filter(m => m.receiverId === req.user!.id && !m.isRead).length;
 
@@ -49,7 +49,7 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
         lastMessageAt: c.lastMessageAt,
         updatedAt: c.updatedAt
       };
-    }).sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+    }))).sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
 
     return res.json({ conversations: enriched });
   } catch (error) {
@@ -59,7 +59,7 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // POST /api/conversations/start
-router.post('/start', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.post('/start', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -73,18 +73,18 @@ router.post('/start', authenticate, (req: AuthenticatedRequest, res: Response) =
       return res.status(400).json({ error: 'You cannot start a conversation with yourself.' });
     }
 
-    const landlord = db.getUserById(landlordId);
+    const landlord = await db.getUserById(landlordId);
     if (!landlord) {
       return res.status(404).json({ error: 'Landlord not found.' });
     }
 
-    const conv = db.findOrCreateConversation(landlordId, req.user.id, propertyId);
+    const conv = await db.findOrCreateConversation(landlordId, req.user.id, propertyId);
 
     if (initialMessage && initialMessage.trim()) {
-      db.createMessage(conv.id, req.user.id, landlordId, initialMessage.trim());
+      await db.createMessage(conv.id, req.user.id, landlordId, initialMessage.trim());
       // Create notification for landlord
-      const propTitle = propertyId ? db.getPropertyById(propertyId)?.title : 'a listing';
-      db.createNotification(
+      const propTitle = propertyId ? (await db.getPropertyById(propertyId))?.title : 'a listing';
+      await db.createNotification(
         landlordId,
         'New Message Received',
         `${req.user.name} sent you a message regarding ${propTitle || 'a listing'}.`,
@@ -101,12 +101,12 @@ router.post('/start', authenticate, (req: AuthenticatedRequest, res: Response) =
 });
 
 // GET /api/conversations/:id/messages
-router.get('/:id/messages', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id/messages', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const { id } = req.params;
-    const conversation = db.getConversationById(id);
+    const conversation = await db.getConversationById(id);
 
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found.' });
@@ -117,12 +117,12 @@ router.get('/:id/messages', authenticate, (req: AuthenticatedRequest, res: Respo
     }
 
     // Auto mark received messages as read
-    db.markMessagesAsRead(id, req.user.id);
+    await db.markMessagesAsRead(id, req.user.id);
 
-    const messages = db.getMessages(id);
+    const messages = await db.getMessages(id);
     const otherUserId = conversation.landlordId === req.user.id ? conversation.renterId : conversation.landlordId;
-    const otherUser = db.getUserById(otherUserId);
-    const property = conversation.propertyId ? db.getPropertyById(conversation.propertyId) : null;
+    const otherUser = await db.getUserById(otherUserId);
+    const property = conversation.propertyId ? await db.getPropertyById(conversation.propertyId) : null;
 
     return res.json({
       conversation: {
@@ -154,7 +154,7 @@ router.get('/:id/messages', authenticate, (req: AuthenticatedRequest, res: Respo
 });
 
 // POST /api/conversations/:id/messages
-router.post('/:id/messages', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.post('/:id/messages', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -165,7 +165,7 @@ router.post('/:id/messages', authenticate, (req: AuthenticatedRequest, res: Resp
       return res.status(400).json({ error: 'Message content cannot be empty.' });
     }
 
-    const conversation = db.getConversationById(id);
+    const conversation = await db.getConversationById(id);
     if (!conversation) {
       return res.status(404).json({ error: 'Conversation not found.' });
     }
@@ -176,11 +176,11 @@ router.post('/:id/messages', authenticate, (req: AuthenticatedRequest, res: Resp
 
     const receiverId = conversation.landlordId === req.user.id ? conversation.renterId : conversation.landlordId;
 
-    const message = db.createMessage(id, req.user.id, receiverId, content.trim());
+    const message = await db.createMessage(id, req.user.id, receiverId, content.trim());
 
     // Create notification for receiver
-    const propTitle = conversation.propertyId ? db.getPropertyById(conversation.propertyId)?.title : 'your listing';
-    db.createNotification(
+    const propTitle = conversation.propertyId ? (await db.getPropertyById(conversation.propertyId))?.title : 'your listing';
+    await db.createNotification(
       receiverId,
       'New Message',
       `${req.user.name}: "${content.length > 50 ? content.substring(0, 50) + '...' : content}"`,

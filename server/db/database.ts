@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
-import { Pool } from 'pg';
+import { getEmptyDatabase, JsonStore, Store } from './store';
+import { PostgresStore } from './postgresStore';
 
 export interface User {
   id: string;
@@ -146,261 +147,197 @@ export interface DatabaseData {
 }
 
 const DB_FILE_PATH = path.join(process.cwd(), 'server', 'data', 'db.json');
+const SCHEMA_PATH = path.join(process.cwd(), 'server', 'db', 'schema.sql');
 
-// Returns a completely empty database. No demo users, properties, or any
-// other records are pre-seeded — admins are created via scripts/create-admin.ts
-// (or the ADMIN_EMAIL/ADMIN_PASSWORD env bootstrap) and renters/landlords
-// register themselves through POST /api/auth/register.
-function getEmptyDatabase(): DatabaseData {
-  return {
-    users: [],
-    properties: [],
-    favorites: [],
-    conversations: [],
-    messages: [],
-    inquiries: [],
-    reports: [],
-    notifications: [],
-    reviews: []
+const newId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+/**
+ * Drops records whose parent no longer exists. The JSON backend never enforced
+ * references, so its backups can contain such rows, which PostgreSQL rejects.
+ */
+function dropOrphans(data: DatabaseData): { data: DatabaseData; skipped: number } {
+  const users = new Set(data.users.map(u => u.id));
+  const properties = data.properties.filter(p => users.has(p.landlordId));
+  const propertyIds = new Set(properties.map(p => p.id));
+  const conversations = data.conversations
+    .filter(c => users.has(c.landlordId) && users.has(c.renterId))
+    .map(c => (c.propertyId && !propertyIds.has(c.propertyId) ? { ...c, propertyId: undefined } : c));
+  const conversationIds = new Set(conversations.map(c => c.id));
+  const favoriteKeys = new Set<string>();
+
+  const clean: DatabaseData = {
+    users: data.users,
+    properties,
+    conversations,
+    favorites: data.favorites.filter(f => {
+      const key = `${f.userId}:${f.propertyId}`;
+      if (!users.has(f.userId) || !propertyIds.has(f.propertyId) || favoriteKeys.has(key)) return false;
+      favoriteKeys.add(key);
+      return true;
+    }),
+    messages: data.messages.filter(m => conversationIds.has(m.conversationId) && users.has(m.senderId) && users.has(m.receiverId)),
+    inquiries: data.inquiries.filter(i => propertyIds.has(i.propertyId) && users.has(i.renterId) && users.has(i.landlordId)),
+    reports: data.reports.filter(r => propertyIds.has(r.propertyId) && users.has(r.reporterId)),
+    notifications: data.notifications.filter(n => users.has(n.userId)),
+    reviews: data.reviews.filter(r => propertyIds.has(r.propertyId) && users.has(r.landlordId) && users.has(r.renterId))
   };
+
+  const size = (d: DatabaseData) => Object.values(d).reduce((acc, rows) => acc + rows.length, 0);
+  return { data: clean, skipped: size(data) - size(clean) };
 }
 
 class Database {
-  private data: DatabaseData;
-  private pool: Pool | null = null;
-  private isPostgresConnected: boolean = false;
-  private postgresError: string | null = null;
+  private backend: Store | null = null;
+  private isPostgres = false;
 
-  constructor() {
-    this.data = this.loadDatabase();
-    this.initPostgres();
+  private get store(): Store {
+    if (!this.backend) throw new Error('Database used before db.init() completed.');
+    return this.backend;
   }
 
-  private async initPostgres() {
+  /**
+   * Opens the configured backend. With DATABASE_URL set, PostgreSQL is the only
+   * storage: a connection or schema failure throws instead of falling back to a
+   * local file, so data is never silently written somewhere temporary.
+   */
+  public async init() {
     const dbUrl = process.env.DATABASE_URL;
-    if (!dbUrl) {
+    if (dbUrl) {
+      this.backend = await PostgresStore.connect(dbUrl, fs.readFileSync(SCHEMA_PATH, 'utf-8'));
+      this.isPostgres = true;
+      console.log('[RentHub Database] Connected to PostgreSQL; schema verified.');
+    } else {
+      this.backend = new JsonStore(DB_FILE_PATH);
       console.log('[RentHub Database] Running on Embedded Persistent Storage (server/data/db.json).');
-      await this.bootstrapAdminFromEnv();
-      return;
     }
-
-    try {
-      this.pool = new Pool({
-        connectionString: dbUrl,
-        ssl: process.env.NODE_ENV === 'production' && !dbUrl.includes('localhost')
-          ? { rejectUnauthorized: false }
-          : undefined,
-        max: 10,
-        idleTimeoutMillis: 30000
-      });
-
-      // Test query
-      await this.pool.query('SELECT 1');
-      this.isPostgresConnected = true;
-      this.postgresError = null;
-      console.log('[RentHub Database] Connected to PostgreSQL instance successfully!');
-
-      // Read schema.sql and create tables if not present
-      const schemaPath = path.join(process.cwd(), 'server', 'db', 'schema.sql');
-      if (fs.existsSync(schemaPath)) {
-        const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
-        await this.pool.query(schemaSql);
-        console.log('[RentHub Database] PostgreSQL tables and indexes verified.');
-      }
-
-      await this.bootstrapAdminFromEnv();
-    } catch (err: any) {
-      console.warn('[RentHub Database] PostgreSQL connection note (falling back to embedded file database):', err.message);
-      this.postgresError = err.message;
-      this.isPostgresConnected = false;
-    }
+    await this.bootstrapAdminFromEnv();
   }
 
-  private loadDatabase(): DatabaseData {
-    try {
-      const dir = path.dirname(DB_FILE_PATH);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-
-      if (fs.existsSync(DB_FILE_PATH)) {
-        const raw = fs.readFileSync(DB_FILE_PATH, 'utf-8');
-        const parsed = JSON.parse(raw);
-        if (!parsed.reviews) parsed.reviews = [];
-        return parsed;
-      }
-    } catch (e) {
-      console.error('Error loading database from file, re-initializing with an empty database:', e);
-    }
-
-    const initial = getEmptyDatabase();
-    this.saveData(initial);
-    return initial;
-  }
-
-  private saveData(data: DatabaseData) {
-    try {
-      const dir = path.dirname(DB_FILE_PATH);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      const tmpPath = `${DB_FILE_PATH}.${Date.now()}.tmp`;
-      fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, DB_FILE_PATH);
-    } catch (err) {
-      console.error('Failed to write database file:', err);
-    }
-  }
-
-  public persist() {
-    this.saveData(this.data);
+  public async close() {
+    await this.backend?.close();
+    this.backend = null;
   }
 
   // Users
-  public getUsers() {
-    return this.data.users;
+  public async getUsers() {
+    return this.store.find('users');
   }
 
-  public getUserById(id: string) {
-    return this.data.users.find(u => u.id === id);
+  public async getUserById(id: string) {
+    return (await this.store.find('users', { id }))[0];
   }
 
-  public getUserByEmail(email: string) {
-    return this.data.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  public async getUserByEmail(email: string) {
+    return (await this.store.find('users', { email: email.trim().toLowerCase() }))[0];
   }
 
-  public createUser(user: User) {
-    this.data.users.push(user);
-    this.persist();
+  public async createUser(user: User) {
+    await this.store.insert('users', user);
     return user;
   }
 
-  public updateUser(id: string, updates: Partial<User>) {
-    const idx = this.data.users.findIndex(u => u.id === id);
-    if (idx !== -1) {
-      this.data.users[idx] = { ...this.data.users[idx], ...updates, updatedAt: new Date().toISOString() };
-      this.persist();
-      return this.data.users[idx];
-    }
-    return null;
+  public async updateUser(id: string, updates: Partial<User>) {
+    const [user] = await this.store.update('users', { id }, { ...updates, updatedAt: new Date().toISOString() });
+    return user ?? null;
   }
 
   // Properties
-  public getProperties() {
-    return this.data.properties;
+  public async getProperties(where?: Partial<Property>) {
+    return this.store.find('properties', where);
   }
 
-  public getPropertyById(id: string) {
-    return this.data.properties.find(p => p.id === id);
+  public async getPropertyById(id: string) {
+    return (await this.store.find('properties', { id }))[0];
   }
 
-  public createProperty(property: Property) {
-    this.data.properties.unshift(property);
-    this.persist();
+  public async createProperty(property: Property) {
+    await this.store.insert('properties', property);
     return property;
   }
 
-  public updateProperty(id: string, updates: Partial<Property>) {
-    const idx = this.data.properties.findIndex(p => p.id === id);
-    if (idx !== -1) {
-      this.data.properties[idx] = { ...this.data.properties[idx], ...updates, updatedAt: new Date().toISOString() };
-      this.persist();
-      return this.data.properties[idx];
-    }
-    return null;
+  public async updateProperty(id: string, updates: Partial<Property>) {
+    const [property] = await this.store.update('properties', { id }, { ...updates, updatedAt: new Date().toISOString() });
+    return property ?? null;
   }
 
-  public deleteProperty(id: string) {
-    const idx = this.data.properties.findIndex(p => p.id === id);
-    if (idx !== -1) {
-      const removed = this.data.properties.splice(idx, 1)[0];
-      // Clean up favorites and inquiries associated
-      this.data.favorites = this.data.favorites.filter(f => f.propertyId !== id);
-      this.persist();
-      return removed;
-    }
-    return null;
+  public async deleteProperty(id: string) {
+    return this.store.transaction(async tx => {
+      const [property] = await tx.find('properties', { id });
+      if (!property) return null;
+      // Mirrors the foreign key rules in schema.sql for the JSON backend.
+      await tx.remove('favorites', { propertyId: id });
+      await tx.remove('inquiries', { propertyId: id });
+      await tx.remove('reports', { propertyId: id });
+      await tx.remove('reviews', { propertyId: id });
+      await tx.update('conversations', { propertyId: id }, { propertyId: null as unknown as string });
+      await tx.remove('properties', { id });
+      return property;
+    });
   }
 
-  public incrementPropertyViews(id: string) {
-    const prop = this.getPropertyById(id);
-    if (prop) {
-      prop.viewsCount = (prop.viewsCount || 0) + 1;
-      this.persist();
-    }
+  public async incrementPropertyViews(id: string) {
+    await this.store.incrementViews(id);
   }
 
   // Favorites
-  public getFavorites(userId: string) {
-    return this.data.favorites.filter(f => f.userId === userId);
+  public async getFavorites(userId: string) {
+    return this.store.find('favorites', { userId });
   }
 
-  public isFavorite(userId: string, propertyId: string) {
-    return this.data.favorites.some(f => f.userId === userId && f.propertyId === propertyId);
+  public async isFavorite(userId: string, propertyId: string) {
+    return (await this.store.find('favorites', { userId, propertyId })).length > 0;
   }
 
-  public addFavorite(userId: string, propertyId: string) {
-    if (!this.isFavorite(userId, propertyId)) {
-      const fav: Favorite = {
-        id: `fav_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        userId,
-        propertyId,
-        createdAt: new Date().toISOString()
-      };
-      this.data.favorites.push(fav);
-      this.persist();
+  public async addFavorite(userId: string, propertyId: string) {
+    return this.store.transaction(async tx => {
+      if ((await tx.find('favorites', { userId, propertyId })).length) return null;
+      const fav: Favorite = { id: newId('fav'), userId, propertyId, createdAt: new Date().toISOString() };
+      await tx.insert('favorites', fav);
       return fav;
-    }
-    return null;
+    }, `favorite:${userId}:${propertyId}`);
   }
 
-  public removeFavorite(userId: string, propertyId: string) {
-    const initialLen = this.data.favorites.length;
-    this.data.favorites = this.data.favorites.filter(f => !(f.userId === userId && f.propertyId === propertyId));
-    if (this.data.favorites.length !== initialLen) {
-      this.persist();
-      return true;
-    }
-    return false;
+  public async removeFavorite(userId: string, propertyId: string) {
+    return (await this.store.remove('favorites', { userId, propertyId })) > 0;
   }
 
   // Conversations & Messages
-  public getConversations(userId: string) {
-    return this.data.conversations.filter(c => c.landlordId === userId || c.renterId === userId);
+  public async getConversations(userId: string) {
+    const asLandlord = await this.store.find('conversations', { landlordId: userId });
+    const asRenter = await this.store.find('conversations', { renterId: userId });
+    return [...new Map([...asLandlord, ...asRenter].map(c => [c.id, c])).values()];
   }
 
-  public getConversationById(id: string) {
-    return this.data.conversations.find(c => c.id === id);
+  public async getConversationById(id: string) {
+    return (await this.store.find('conversations', { id }))[0];
   }
 
-  public findOrCreateConversation(landlordId: string, renterId: string, propertyId?: string) {
-    let conv = this.data.conversations.find(c =>
-      c.landlordId === landlordId && c.renterId === renterId && (propertyId ? c.propertyId === propertyId : true)
-    );
-
-    if (!conv) {
-      conv = {
-        id: `conv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        propertyId,
+  public async findOrCreateConversation(landlordId: string, renterId: string, propertyId?: string) {
+    return this.store.transaction(async tx => {
+      const [existing] = await tx.find('conversations', { landlordId, renterId, ...(propertyId ? { propertyId } : {}) });
+      if (existing) return existing;
+      const now = new Date().toISOString();
+      const conv: Conversation = {
+        id: newId('conv'),
+        propertyId: propertyId || undefined,
         landlordId,
         renterId,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        lastMessageAt: new Date().toISOString()
+        createdAt: now,
+        updatedAt: now,
+        lastMessageAt: now
       };
-      this.data.conversations.unshift(conv);
-      this.persist();
-    }
-    return conv;
+      await tx.insert('conversations', conv);
+      return conv;
+    }, `conversation:${landlordId}:${renterId}`);
   }
 
-  public getMessages(conversationId: string) {
-    return this.data.messages.filter(m => m.conversationId === conversationId);
+  public async getMessages(conversationId: string) {
+    return this.store.find('messages', { conversationId });
   }
 
-  public createMessage(conversationId: string, senderId: string, receiverId: string, content: string) {
+  public async createMessage(conversationId: string, senderId: string, receiverId: string, content: string) {
     const msg: Message = {
-      id: `msg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: newId('msg'),
       conversationId,
       senderId,
       receiverId,
@@ -408,76 +345,47 @@ class Database {
       isRead: false,
       createdAt: new Date().toISOString()
     };
-    this.data.messages.push(msg);
-
-    const conv = this.getConversationById(conversationId);
-    if (conv) {
-      conv.updatedAt = msg.createdAt;
-      conv.lastMessageAt = msg.createdAt;
-    }
-
-    this.persist();
+    await this.store.transaction(async tx => {
+      await tx.insert('messages', msg);
+      await tx.update('conversations', { id: conversationId }, { updatedAt: msg.createdAt, lastMessageAt: msg.createdAt });
+    });
     return msg;
   }
 
-  public markMessagesAsRead(conversationId: string, receiverId: string) {
-    let changed = false;
-    this.data.messages.forEach(m => {
-      if (m.conversationId === conversationId && m.receiverId === receiverId && !m.isRead) {
-        m.isRead = true;
-        changed = true;
-      }
-    });
-    if (changed) {
-      this.persist();
-    }
+  public async markMessagesAsRead(conversationId: string, receiverId: string) {
+    await this.store.update('messages', { conversationId, receiverId, isRead: false }, { isRead: true });
   }
 
   // Inquiries
-  public getInquiries(filter?: { landlordId?: string; renterId?: string; propertyId?: string }) {
-    return this.data.inquiries.filter(inq => {
-      if (filter?.landlordId && inq.landlordId !== filter.landlordId) return false;
-      if (filter?.renterId && inq.renterId !== filter.renterId) return false;
-      if (filter?.propertyId && inq.propertyId !== filter.propertyId) return false;
-      return true;
-    });
+  public async getInquiries(filter: { landlordId?: string; renterId?: string; propertyId?: string } = {}) {
+    const where = Object.fromEntries(Object.entries(filter).filter(([, v]) => v));
+    return this.store.find('inquiries', where);
   }
 
-  public getInquiryById(id: string) {
-    return this.data.inquiries.find(i => i.id === id);
+  public async getInquiryById(id: string) {
+    return (await this.store.find('inquiries', { id }))[0];
   }
 
-  public createInquiry(inquiry: Omit<Inquiry, 'id' | 'createdAt' | 'updatedAt' | 'status'>) {
-    const newInq: Inquiry = {
-      ...inquiry,
-      id: `inq_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    this.data.inquiries.unshift(newInq);
-    this.persist();
+  public async createInquiry(inquiry: Omit<Inquiry, 'id' | 'createdAt' | 'updatedAt' | 'status'>) {
+    const now = new Date().toISOString();
+    const newInq: Inquiry = { ...inquiry, id: newId('inq'), status: 'pending', createdAt: now, updatedAt: now };
+    await this.store.insert('inquiries', newInq);
     return newInq;
   }
 
-  public updateInquiry(id: string, updates: Partial<Inquiry>) {
-    const idx = this.data.inquiries.findIndex(i => i.id === id);
-    if (idx !== -1) {
-      this.data.inquiries[idx] = { ...this.data.inquiries[idx], ...updates, updatedAt: new Date().toISOString() };
-      this.persist();
-      return this.data.inquiries[idx];
-    }
-    return null;
+  public async updateInquiry(id: string, updates: Partial<Inquiry>) {
+    const [inquiry] = await this.store.update('inquiries', { id }, { ...updates, updatedAt: new Date().toISOString() });
+    return inquiry ?? null;
   }
 
   // Reports
-  public getReports() {
-    return this.data.reports;
+  public async getReports() {
+    return this.store.find('reports');
   }
 
-  public createReport(propertyId: string, reporterId: string, reason: string, details?: string) {
+  public async createReport(propertyId: string, reporterId: string, reason: string, details?: string) {
     const report: Report = {
-      id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: newId('rep'),
       propertyId,
       reporterId,
       reason,
@@ -485,29 +393,23 @@ class Database {
       status: 'pending',
       createdAt: new Date().toISOString()
     };
-    this.data.reports.unshift(report);
-    this.persist();
+    await this.store.insert('reports', report);
     return report;
   }
 
-  public updateReport(id: string, updates: Partial<Report>) {
-    const idx = this.data.reports.findIndex(r => r.id === id);
-    if (idx !== -1) {
-      this.data.reports[idx] = { ...this.data.reports[idx], ...updates };
-      this.persist();
-      return this.data.reports[idx];
-    }
-    return null;
+  public async updateReport(id: string, updates: Partial<Report>) {
+    const [report] = await this.store.update('reports', { id }, updates);
+    return report ?? null;
   }
 
   // Notifications
-  public getNotifications(userId: string) {
-    return this.data.notifications.filter(n => n.userId === userId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  public async getNotifications(userId: string) {
+    return this.store.find('notifications', { userId });
   }
 
-  public createNotification(userId: string, title: string, message: string, type: string, link?: string) {
+  public async createNotification(userId: string, title: string, message: string, type: string, link?: string) {
     const notif: Notification = {
-      id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: newId('notif'),
       userId,
       title,
       message,
@@ -516,128 +418,84 @@ class Database {
       isRead: false,
       createdAt: new Date().toISOString()
     };
-    this.data.notifications.unshift(notif);
-    this.persist();
+    await this.store.insert('notifications', notif);
     return notif;
   }
 
-  public markNotificationAsRead(id: string, userId: string) {
-    const notif = this.data.notifications.find(n => n.id === id && n.userId === userId);
-    if (notif) {
-      notif.isRead = true;
-      this.persist();
-    }
+  public async markNotificationAsRead(id: string, userId: string) {
+    await this.store.update('notifications', { id, userId }, { isRead: true });
   }
 
-  public markAllNotificationsAsRead(userId: string) {
-    let changed = false;
-    this.data.notifications.forEach(n => {
-      if (n.userId === userId && !n.isRead) {
-        n.isRead = true;
-        changed = true;
-      }
-    });
-    if (changed) {
-      this.persist();
-    }
+  public async markAllNotificationsAsRead(userId: string) {
+    await this.store.update('notifications', { userId, isRead: false }, { isRead: true });
   }
 
   // Reviews
-  public getReviews(propertyId?: string) {
-    if (!this.data.reviews) this.data.reviews = [];
-    if (propertyId) {
-      return this.data.reviews
-        .filter(r => r.propertyId === propertyId)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }
-    return this.data.reviews;
+  public async getReviews(propertyId?: string) {
+    return this.store.find('reviews', propertyId ? { propertyId } : undefined);
   }
 
-  public createReview(review: Omit<Review, 'id' | 'createdAt'>) {
-    if (!this.data.reviews) this.data.reviews = [];
-    const newRev: Review = {
-      ...review,
-      id: `rev_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      createdAt: new Date().toISOString()
-    };
-    this.data.reviews.unshift(newRev);
-    this.persist();
+  public async createReview(review: Omit<Review, 'id' | 'createdAt'>) {
+    const newRev: Review = { ...review, id: newId('rev'), createdAt: new Date().toISOString() };
+    await this.store.insert('reviews', newRev);
     return newRev;
   }
 
   // Database Management & DevOps
-  public getDatabaseStatus() {
-    let fileSize = 0;
-    try {
-      if (fs.existsSync(DB_FILE_PATH)) {
-        fileSize = fs.statSync(DB_FILE_PATH).size;
-      }
-    } catch (e) {}
-
-    const reviewCount = (this.data.reviews || []).length;
-    const totalRecords =
-      this.data.users.length +
-      this.data.properties.length +
-      this.data.inquiries.length +
-      this.data.conversations.length +
-      this.data.messages.length +
-      this.data.favorites.length +
-      this.data.reports.length +
-      this.data.notifications.length +
-      reviewCount;
+  public async getDatabaseStatus() {
+    const counts = await this.store.counts();
+    const fileSize = await this.store.sizeBytes();
+    const tables = [
+      { name: 'users', count: counts.users, description: 'Registered platform users and authentication credentials' },
+      { name: 'properties', count: counts.properties, description: 'Housing listings, addresses, specs, and status' },
+      { name: 'property_images', count: counts.propertyImages, description: 'Photo galleries and media assets' },
+      { name: 'inquiries', count: counts.inquiries, description: 'Viewing requests and formal rental applications' },
+      { name: 'conversations', count: counts.conversations, description: 'Direct messaging threads between users' },
+      { name: 'messages', count: counts.messages, description: 'Chat messages and timestamps' },
+      { name: 'favorites', count: counts.favorites, description: 'Saved property bookmarks per user' },
+      { name: 'reports', count: counts.reports, description: 'Moderation flags and compliance reports' },
+      { name: 'notifications', count: counts.notifications, description: 'System and status alerts' },
+      { name: 'reviews', count: counts.reviews, description: 'Ratings and verified tenant reviews' }
+    ];
 
     return {
-      engine: this.isPostgresConnected ? 'PostgreSQL' : 'Embedded Persistent JSON Engine',
-      status: this.isPostgresConnected ? 'connected' : 'active',
-      isPostgres: this.isPostgresConnected,
-      postgresError: this.postgresError,
-      fileStoragePath: DB_FILE_PATH,
+      engine: this.isPostgres ? 'PostgreSQL' : 'Embedded Persistent JSON Engine',
+      status: this.isPostgres ? 'connected' : 'active',
+      isPostgres: this.isPostgres,
+      postgresError: null,
+      fileStoragePath: this.isPostgres ? null : DB_FILE_PATH,
       storageSizeBytes: fileSize,
       storageSizeFormatted: (fileSize / 1024).toFixed(1) + ' KB',
-      tables: [
-        { name: 'users', count: this.data.users.length, description: 'Registered platform users and authentication credentials' },
-        { name: 'properties', count: this.data.properties.length, description: 'Housing listings, addresses, specs, and status' },
-        { name: 'property_images', count: this.data.properties.reduce((acc, p) => acc + (p.images?.length || 0), 0), description: 'Photo galleries and media assets' },
-        { name: 'inquiries', count: this.data.inquiries.length, description: 'Viewing requests and formal rental applications' },
-        { name: 'conversations', count: this.data.conversations.length, description: 'Direct messaging threads between users' },
-        { name: 'messages', count: this.data.messages.length, description: 'Chat messages and timestamps' },
-        { name: 'favorites', count: this.data.favorites.length, description: 'Saved property bookmarks per user' },
-        { name: 'reports', count: this.data.reports.length, description: 'Moderation flags and compliance reports' },
-        { name: 'notifications', count: this.data.notifications.length, description: 'System and status alerts' },
-        { name: 'reviews', count: reviewCount, description: 'Ratings and verified tenant reviews' }
-      ],
-      totalRecords
+      tables,
+      totalRecords: tables.filter(t => t.name !== 'property_images').reduce((acc, t) => acc + t.count, 0)
     };
   }
 
-  public exportBackup(): DatabaseData {
-    return JSON.parse(JSON.stringify(this.data));
+  public async exportBackup(): Promise<DatabaseData> {
+    const data = getEmptyDatabase() as any;
+    for (const name of Object.keys(data) as Array<keyof DatabaseData>) {
+      data[name] = await this.store.find(name);
+    }
+    return data;
   }
 
-  public importBackup(newData: any): boolean {
+  /** Replaces all data with a backup, atomically on PostgreSQL. */
+  public async importBackup(newData: any): Promise<{ skipped: number }> {
     if (!newData || !Array.isArray(newData.users) || !Array.isArray(newData.properties)) {
       throw new Error('Invalid backup schema. Required users and properties arrays.');
     }
-    this.data = {
-      users: newData.users || [],
-      properties: newData.properties || [],
-      favorites: newData.favorites || [],
-      conversations: newData.conversations || [],
-      messages: newData.messages || [],
-      inquiries: newData.inquiries || [],
-      reports: newData.reports || [],
-      notifications: newData.notifications || [],
-      reviews: newData.reviews || []
-    };
-    this.persist();
-    return true;
+    const complete = getEmptyDatabase() as any;
+    for (const name of Object.keys(complete)) {
+      if (Array.isArray(newData[name])) complete[name] = newData[name];
+    }
+    const { data, skipped } = dropOrphans(complete);
+    await this.store.replaceAll(data);
+    return { skipped };
   }
 
-  public clearAllData(): DatabaseData {
-    const empty = getEmptyDatabase();
-    this.data = empty;
-    this.persist();
-    return empty;
+  /** Empties every table, keeping only the given account, in one operation. */
+  public async clearAllData(keep: User) {
+    await this.store.replaceAll({ ...getEmptyDatabase(), users: [keep] });
   }
 
   /**
@@ -645,47 +503,13 @@ class Database {
    * user with this email already exists, it is left untouched (and, if it
    * isn't already an admin, its role is NOT changed automatically — call
    * sites should surface that to the operator instead of silently escalating
-   * an existing account). Works against both the PostgreSQL and embedded
-   * JSON storage modes. Used by scripts/create-admin.ts and the
+   * an existing account). Used by scripts/create-admin.ts and the
    * ADMIN_EMAIL/ADMIN_PASSWORD startup bootstrap.
    */
   public async createAdminUser(email: string, password: string, name: string = 'Admin'): Promise<{ created: boolean; user: Omit<User, 'passwordHash'> }> {
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (this.isPostgresConnected && this.pool) {
-      const existing = await this.pool.query('SELECT id, name, email, role, phone, avatar, bio, is_verified, status, created_at, updated_at FROM users WHERE email = $1', [normalizedEmail]);
-      if (existing.rowCount && existing.rowCount > 0) {
-        const row = existing.rows[0];
-        return {
-          created: false,
-          user: {
-            id: row.id, name: row.name, email: row.email, role: row.role, phone: row.phone,
-            avatar: row.avatar, bio: row.bio, isVerified: row.is_verified, status: row.status,
-            createdAt: row.created_at, updatedAt: row.updated_at
-          }
-        };
-      }
-
-      const passwordHash = await bcrypt.hash(password, 10);
-      const id = `usr_admin_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const inserted = await this.pool.query(
-        `INSERT INTO users (id, name, email, password_hash, role, phone, avatar, bio, is_verified, status)
-         VALUES ($1, $2, $3, $4, 'admin', $5, $6, $7, TRUE, 'active')
-         RETURNING id, name, email, role, phone, avatar, bio, is_verified, status, created_at, updated_at`,
-        [id, name, normalizedEmail, passwordHash, '', '', '']
-      );
-      const row = inserted.rows[0];
-      return {
-        created: true,
-        user: {
-          id: row.id, name: row.name, email: row.email, role: row.role, phone: row.phone,
-          avatar: row.avatar, bio: row.bio, isVerified: row.is_verified, status: row.status,
-          createdAt: row.created_at, updatedAt: row.updated_at
-        }
-      };
-    }
-
-    const existingUser = this.getUserByEmail(normalizedEmail);
+    const existingUser = await this.getUserByEmail(normalizedEmail);
     if (existingUser) {
       const { passwordHash: _, ...safe } = existingUser;
       return { created: false, user: safe };
@@ -693,8 +517,8 @@ class Database {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const now = new Date().toISOString();
-    const newUser = this.createUser({
-      id: `usr_admin_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+    const newUser = await this.createUser({
+      id: newId('usr_admin'),
       name,
       email: normalizedEmail,
       passwordHash,

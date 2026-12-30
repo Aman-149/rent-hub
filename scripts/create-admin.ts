@@ -42,8 +42,7 @@ async function main() {
     return;
   }
 
-  // Give the embedded/PostgreSQL connection a moment to initialize.
-  await new Promise(resolve => setTimeout(resolve, 500));
+  await db.init();
 
   const { created, user } = await db.createAdminUser(email, password, name);
 
@@ -53,6 +52,7 @@ async function main() {
     console.log(`An account with email ${user.email} already exists (role: ${user.role}). No changes made.`);
   }
 
+  await db.close();
   process.exit(0);
 }
 

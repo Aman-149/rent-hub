@@ -5,23 +5,23 @@ import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 const router = Router();
 
 // GET /api/inquiries
-router.get('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.get('/', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     let inquiries = [];
     if (req.user.role === 'admin') {
-      inquiries = db.getInquiries();
+      inquiries = await db.getInquiries();
     } else if (req.user.role === 'landlord') {
-      inquiries = db.getInquiries({ landlordId: req.user.id });
+      inquiries = await db.getInquiries({ landlordId: req.user.id });
     } else {
-      inquiries = db.getInquiries({ renterId: req.user.id });
+      inquiries = await db.getInquiries({ renterId: req.user.id });
     }
 
-    const enriched = inquiries.map(inq => {
-      const property = db.getPropertyById(inq.propertyId);
-      const renter = db.getUserById(inq.renterId);
-      const landlord = db.getUserById(inq.landlordId);
+    const enriched = await Promise.all(inquiries.map(async inq => {
+      const property = await db.getPropertyById(inq.propertyId);
+      const renter = await db.getUserById(inq.renterId);
+      const landlord = await db.getUserById(inq.landlordId);
 
       return {
         ...inq,
@@ -48,7 +48,7 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
           avatar: landlord.avatar
         } : null
       };
-    });
+    }));
 
     return res.json({ inquiries: enriched });
   } catch (error) {
@@ -58,7 +58,7 @@ router.get('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // POST /api/inquiries
-router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.post('/', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -68,7 +68,7 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
       return res.status(400).json({ error: 'Property ID and message are required.' });
     }
 
-    const property = db.getPropertyById(propertyId);
+    const property = await db.getPropertyById(propertyId);
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
     }
@@ -77,7 +77,7 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
       return res.status(400).json({ error: 'You cannot submit an inquiry for your own property.' });
     }
 
-    const newInquiry = db.createInquiry({
+    const newInquiry = await db.createInquiry({
       propertyId,
       renterId: req.user.id,
       landlordId: property.landlordId,
@@ -87,7 +87,7 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
     });
 
     // Notify landlord
-    db.createNotification(
+    await db.createNotification(
       property.landlordId,
       'New Property Inquiry',
       `${req.user.name} sent an inquiry for "${property.title}".`,
@@ -96,9 +96,9 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
     );
 
     // Also auto-start or add a message to conversation thread
-    const conv = db.findOrCreateConversation(property.landlordId, req.user.id, property.id);
+    const conv = await db.findOrCreateConversation(property.landlordId, req.user.id, property.id);
     const inqSummary = `[Inquiry submitted]: ${message.trim()}${preferredViewingDate ? ` (Preferred viewing: ${preferredViewingDate} - ${preferredContactTime || 'Anytime'})` : ''}`;
-    db.createMessage(conv.id, req.user.id, property.landlordId, inqSummary);
+    await db.createMessage(conv.id, req.user.id, property.landlordId, inqSummary);
 
     return res.status(201).json({
       message: 'Inquiry submitted successfully to the landlord.',
@@ -111,14 +111,14 @@ router.post('/', authenticate, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // PUT /api/inquiries/:id
-router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.put('/:id', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const { id } = req.params;
     const { status, landlordNotes } = req.body;
 
-    const inquiry = db.getInquiryById(id);
+    const inquiry = await db.getInquiryById(id);
     if (!inquiry) {
       return res.status(404).json({ error: 'Inquiry not found.' });
     }
@@ -136,11 +136,11 @@ router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
     if (status) updates.status = status;
     if (landlordNotes !== undefined) updates.landlordNotes = landlordNotes;
 
-    const updated = db.updateInquiry(id, updates);
+    const updated = await db.updateInquiry(id, updates);
 
     // Notify renter of status update
     if (status && inquiry.status !== status) {
-      const prop = db.getPropertyById(inquiry.propertyId);
+      const prop = await db.getPropertyById(inquiry.propertyId);
       const statusLabels: Record<string, string> = {
         contacted: 'Contacted',
         viewing_scheduled: 'Viewing Scheduled',
@@ -150,7 +150,7 @@ router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
         pending: 'Pending'
       };
 
-      db.createNotification(
+      await db.createNotification(
         inquiry.renterId,
         `Inquiry Updated: ${statusLabels[status] || status}`,
         `The landlord updated your inquiry for "${prop?.title || 'the property'}" to "${statusLabels[status] || status}".`,

@@ -5,12 +5,12 @@ import { authenticate, requireRole, AuthenticatedRequest } from '../middleware/a
 const router = Router();
 
 // GET /api/admin/stats
-router.get('/stats', authenticate, requireRole(['admin']), (_req: AuthenticatedRequest, res: Response) => {
+router.get('/stats', authenticate, requireRole(['admin']), async (_req: AuthenticatedRequest, res: Response) => {
   try {
-    const users = db.getUsers();
-    const properties = db.getProperties();
-    const inquiries = db.getInquiries();
-    const reports = db.getReports();
+    const users = await db.getUsers();
+    const properties = await db.getProperties();
+    const inquiries = await db.getInquiries();
+    const reports = await db.getReports();
 
     const stats = {
       totalUsers: users.length,
@@ -33,10 +33,10 @@ router.get('/stats', authenticate, requireRole(['admin']), (_req: AuthenticatedR
 });
 
 // GET /api/admin/users
-router.get('/users', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.get('/users', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { role, status, q } = req.query;
-    let users = db.getUsers();
+    let users = await db.getUsers();
 
     if (role && role !== 'all') {
       users = users.filter(u => u.role === role);
@@ -51,10 +51,13 @@ router.get('/users', authenticate, requireRole(['admin']), (req: AuthenticatedRe
       users = users.filter(u => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term) || u.phone.includes(term));
     }
 
+    const allProperties = await db.getProperties();
+    const allInquiries = await db.getInquiries();
+
     const safeUsers = users.map(u => {
       const { passwordHash: _, ...safe } = u;
-      const propertiesCount = u.role === 'landlord' ? db.getProperties().filter(p => p.landlordId === u.id).length : 0;
-      const inquiriesCount = db.getInquiries(u.role === 'landlord' ? { landlordId: u.id } : { renterId: u.id }).length;
+      const propertiesCount = u.role === 'landlord' ? allProperties.filter(p => p.landlordId === u.id).length : 0;
+      const inquiriesCount = allInquiries.filter(i => (u.role === 'landlord' ? i.landlordId : i.renterId) === u.id).length;
       return {
         ...safe,
         propertiesCount,
@@ -70,7 +73,7 @@ router.get('/users', authenticate, requireRole(['admin']), (req: AuthenticatedRe
 });
 
 // PATCH /api/admin/users/:id/status
-router.patch('/users/:id/status', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.patch('/users/:id/status', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -79,7 +82,7 @@ router.patch('/users/:id/status', authenticate, requireRole(['admin']), (req: Au
       return res.status(400).json({ error: 'Valid status required (active, suspended)' });
     }
 
-    const user = db.getUserById(id);
+    const user = await db.getUserById(id);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -88,7 +91,7 @@ router.patch('/users/:id/status', authenticate, requireRole(['admin']), (req: Au
       return res.status(400).json({ error: 'Cannot suspend admin accounts' });
     }
 
-    const updated = db.updateUser(id, { status });
+    const updated = await db.updateUser(id, { status });
     const { passwordHash: _, ...safe } = updated!;
     return res.json({ message: `User status updated to ${status}`, user: safe });
   } catch (error) {
@@ -98,10 +101,10 @@ router.patch('/users/:id/status', authenticate, requireRole(['admin']), (req: Au
 });
 
 // GET /api/admin/properties
-router.get('/properties', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.get('/properties', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { status, q } = req.query;
-    let properties = db.getProperties();
+    let properties = await db.getProperties();
 
     if (status && status !== 'all') {
       properties = properties.filter(p => p.status === status);
@@ -112,15 +115,16 @@ router.get('/properties', authenticate, requireRole(['admin']), (req: Authentica
       properties = properties.filter(p => p.title.toLowerCase().includes(term) || p.neighborhood.toLowerCase().includes(term));
     }
 
-    const enriched = properties.map(p => {
-      const landlord = db.getUserById(p.landlordId);
-      const reportsCount = db.getReports().filter(r => r.propertyId === p.id).length;
+    const allReports = await db.getReports();
+    const enriched = await Promise.all(properties.map(async p => {
+      const landlord = await db.getUserById(p.landlordId);
+      const reportsCount = allReports.filter(r => r.propertyId === p.id).length;
       return {
         ...p,
         landlord: landlord ? { id: landlord.id, name: landlord.name, email: landlord.email } : null,
         reportsCount
       };
-    });
+    }));
 
     return res.json({ properties: enriched });
   } catch (error) {
@@ -130,7 +134,7 @@ router.get('/properties', authenticate, requireRole(['admin']), (req: Authentica
 });
 
 // PUT /api/admin/properties/:id/status
-router.put('/properties/:id/status', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.put('/properties/:id/status', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { status, isFeatured } = req.body;
@@ -139,7 +143,7 @@ router.put('/properties/:id/status', authenticate, requireRole(['admin']), (req:
     if (status) updates.status = status;
     if (isFeatured !== undefined) updates.isFeatured = isFeatured;
 
-    const updated = db.updateProperty(id, updates);
+    const updated = await db.updateProperty(id, updates);
     if (!updated) return res.status(404).json({ error: 'Property not found' });
 
     return res.json({ message: 'Property updated successfully', property: updated });
@@ -149,10 +153,10 @@ router.put('/properties/:id/status', authenticate, requireRole(['admin']), (req:
 });
 
 // DELETE /api/admin/properties/:id
-router.delete('/properties/:id', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.delete('/properties/:id', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const deleted = db.deleteProperty(id);
+    const deleted = await db.deleteProperty(id);
     if (!deleted) return res.status(404).json({ error: 'Property not found' });
 
     return res.json({ message: 'Property removed by administrator.' });
@@ -162,9 +166,9 @@ router.delete('/properties/:id', authenticate, requireRole(['admin']), (req: Aut
 });
 
 // GET /api/admin/database/status
-router.get('/database/status', authenticate, requireRole(['admin']), (_req: AuthenticatedRequest, res: Response) => {
+router.get('/database/status', authenticate, requireRole(['admin']), async (_req: AuthenticatedRequest, res: Response) => {
   try {
-    const status = db.getDatabaseStatus();
+    const status = await db.getDatabaseStatus();
     return res.json({ status });
   } catch (error) {
     console.error('Admin database status error:', error);
@@ -173,9 +177,9 @@ router.get('/database/status', authenticate, requireRole(['admin']), (_req: Auth
 });
 
 // GET /api/admin/database/export
-router.get('/database/export', authenticate, requireRole(['admin']), (_req: AuthenticatedRequest, res: Response) => {
+router.get('/database/export', authenticate, requireRole(['admin']), async (_req: AuthenticatedRequest, res: Response) => {
   try {
-    const backup = db.exportBackup();
+    const backup = await db.exportBackup();
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', `attachment; filename="renthub_backup_${new Date().toISOString().split('T')[0]}.json"`);
     return res.send(JSON.stringify(backup, null, 2));
@@ -186,16 +190,17 @@ router.get('/database/export', authenticate, requireRole(['admin']), (_req: Auth
 });
 
 // POST /api/admin/database/import
-router.post('/database/import', authenticate, requireRole(['admin']), (req: AuthenticatedRequest, res: Response) => {
+router.post('/database/import', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { data } = req.body;
     if (!data) {
       return res.status(400).json({ error: 'No backup data provided in request body.' });
     }
 
-    db.importBackup(data);
-    const updatedStatus = db.getDatabaseStatus();
-    return res.json({ message: 'Database imported successfully.', status: updatedStatus });
+    const { skipped } = await db.importBackup(data);
+    const updatedStatus = await db.getDatabaseStatus();
+    const note = skipped ? ` Skipped ${skipped} record(s) that referenced deleted data.` : '';
+    return res.json({ message: `Database imported successfully.${note}`, skipped, status: updatedStatus });
   } catch (error: any) {
     console.error('Admin import database error:', error);
     return res.status(400).json({ error: error.message || 'Failed to import backup data.' });
@@ -211,9 +216,8 @@ router.post('/database/import', authenticate, requireRole(['admin']), (req: Auth
 router.post('/database/clear', authenticate, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const requestingAdmin = req.user!;
-    db.clearAllData();
-    db.createUser(requestingAdmin);
-    const status = db.getDatabaseStatus();
+    await db.clearAllData(requestingAdmin);
+    const status = await db.getDatabaseStatus();
     return res.json({ message: 'Database cleared.', status });
   } catch (error) {
     console.error('Admin clear database error:', error);
@@ -222,7 +226,7 @@ router.post('/database/clear', authenticate, requireRole(['admin']), async (req:
 });
 
 // GET /api/admin/database/schema
-router.get('/database/schema', authenticate, requireRole(['admin']), (_req: AuthenticatedRequest, res: Response) => {
+router.get('/database/schema', authenticate, requireRole(['admin']), async (_req: AuthenticatedRequest, res: Response) => {
   try {
     const schemaSQL = db.getSchemaSQL();
     return res.json({ schema: schemaSQL });

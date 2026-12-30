@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import { db, User } from '../db/database';
 import { generateToken } from '../utils/jwt';
@@ -23,7 +23,7 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
     }
 
-    const existingUser = db.getUserByEmail(email);
+    const existingUser = await db.getUserByEmail(email);
     if (existingUser) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
@@ -54,7 +54,7 @@ router.post('/register', async (req, res) => {
       updatedAt: new Date().toISOString()
     };
 
-    db.createUser(newUser);
+    await db.createUser(newUser);
 
     const token = generateToken({
       id: newUser.id,
@@ -68,7 +68,11 @@ router.post('/register', async (req, res) => {
       token,
       user: safeUser
     });
-  } catch (error) {
+  } catch (error: any) {
+    // Two sign-ups with the same email racing each other (PostgreSQL unique constraint).
+    if (error?.code === '23505') {
+      return res.status(409).json({ error: 'An account with this email already exists.' });
+    }
     console.error('Register error:', error);
     return res.status(500).json({ error: 'Failed to create account. Please try again.' });
   }
@@ -83,7 +87,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
 
-    const user = db.getUserByEmail(email);
+    const user = await db.getUserByEmail(email);
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
@@ -116,7 +120,7 @@ router.post('/login', async (req, res) => {
 });
 
 // GET /api/auth/me
-router.get('/me', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.get('/me', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   if (!req.user) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
@@ -125,70 +129,82 @@ router.get('/me', authenticate, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // PUT /api/auth/profile
-router.put('/profile', authenticate, (req: AuthenticatedRequest, res: Response) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Not authenticated' });
+router.put('/profile', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const { name, phone, bio, avatar } = req.body;
+    const updates: Partial<User> = {};
+    if (name) updates.name = name.trim();
+    if (phone !== undefined) updates.phone = phone.trim();
+    if (bio !== undefined) updates.bio = bio.trim();
+    if (avatar !== undefined) updates.avatar = avatar.trim();
+
+    const updatedUser = await db.updateUser(req.user.id, updates);
+    if (!updatedUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const { passwordHash: _, ...safeUser } = updatedUser;
+    return res.json({ message: 'Profile updated successfully', user: safeUser });
+  } catch (error) {
+    return next(error);
   }
-
-  const { name, phone, bio, avatar } = req.body;
-  const updates: Partial<User> = {};
-  if (name) updates.name = name.trim();
-  if (phone !== undefined) updates.phone = phone.trim();
-  if (bio !== undefined) updates.bio = bio.trim();
-  if (avatar !== undefined) updates.avatar = avatar.trim();
-
-  const updatedUser = db.updateUser(req.user.id, updates);
-  if (!updatedUser) {
-    return res.status(404).json({ error: 'User not found' });
-  }
-
-  const { passwordHash: _, ...safeUser } = updatedUser;
-  return res.json({ message: 'Profile updated successfully', user: safeUser });
 });
 
 // POST /api/auth/change-password
-router.post('/change-password', authenticate, async (req: AuthenticatedRequest, res: Response) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Not authenticated' });
+router.post('/change-password', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current password and new password are required.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, req.user.passwordHash);
+    if (!isMatch) {
+      return res.status(400).json({ error: 'Current password does not match.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+
+    await db.updateUser(req.user.id, { passwordHash });
+    return res.json({ message: 'Password updated successfully' });
+  } catch (error) {
+    return next(error);
   }
-
-  const { currentPassword, newPassword } = req.body;
-  if (!currentPassword || !newPassword) {
-    return res.status(400).json({ error: 'Current password and new password are required.' });
-  }
-
-  if (newPassword.length < 6) {
-    return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
-  }
-
-  const isMatch = await bcrypt.compare(currentPassword, req.user.passwordHash);
-  if (!isMatch) {
-    return res.status(400).json({ error: 'Current password does not match.' });
-  }
-
-  const salt = await bcrypt.genSalt(10);
-  const passwordHash = await bcrypt.hash(newPassword, salt);
-
-  db.updateUser(req.user.id, { passwordHash });
-  return res.json({ message: 'Password updated successfully' });
 });
 
 // POST /api/auth/forgot-password
-router.post('/forgot-password', (req, res) => {
-  const { email } = req.body;
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
-  }
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
 
-  const user = db.getUserByEmail(email);
-  if (!user) {
-    // For security, give generic message
-    return res.json({ message: 'If an account exists with this email, password reset instructions have been generated.' });
-  }
+    const user = await db.getUserByEmail(email);
+    if (!user) {
+      // For security, give generic message
+      return res.json({ message: 'If an account exists with this email, password reset instructions have been generated.' });
+    }
 
-  return res.json({
-    message: 'Password reset link has been dispatched to your email.'
-  });
+    return res.json({
+      message: 'Password reset link has been dispatched to your email.'
+    });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 export default router;

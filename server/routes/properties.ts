@@ -1,11 +1,11 @@
-import { Router, Response } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import { db, Property, PropertyImage } from '../db/database';
 import { authenticate, optionalAuth, requireRole, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
 
 // GET /api/properties
-router.get('/', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
+router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const {
       q,
@@ -26,7 +26,7 @@ router.get('/', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
       limit = '12'
     } = req.query;
 
-    let properties = db.getProperties();
+    let properties = await db.getProperties();
 
     // Filter by status (public view only shows 'active' or 'rented' unless specifically requested by admin/landlord)
     if (status) {
@@ -138,12 +138,12 @@ router.get('/', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
     const paginatedItems = properties.slice(startIndex, startIndex + limitNum);
 
     const currentUserId = req.user?.id;
-    const userFavorites = currentUserId ? db.getFavorites(currentUserId).map(f => f.propertyId) : [];
+    const userFavorites = currentUserId ? (await db.getFavorites(currentUserId)).map(f => f.propertyId) : [];
 
     // Attach landlord info and isFavorite flag
-    const results = paginatedItems.map(p => {
-      const landlord = db.getUserById(p.landlordId);
-      const inquiriesCount = db.getInquiries({ propertyId: p.id }).length;
+    const results = await Promise.all(paginatedItems.map(async p => {
+      const landlord = await db.getUserById(p.landlordId);
+      const inquiriesCount = (await db.getInquiries({ propertyId: p.id })).length;
       return {
         ...p,
         isFavorite: userFavorites.includes(p.id),
@@ -156,7 +156,7 @@ router.get('/', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
           isVerified: landlord.isVerified
         } : null
       };
-    });
+    }));
 
     return res.json({
       properties: results,
@@ -174,8 +174,9 @@ router.get('/', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // GET /api/properties/locations
-router.get('/locations', (_req, res) => {
-  const properties = db.getProperties();
+router.get('/locations', async (_req, res, next) => {
+ try {
+  const properties = await db.getProperties();
   const locationMap: Record<string, { count: number; avgPrice: number; sampleImage: string }> = {};
 
   properties.forEach(p => {
@@ -198,59 +199,66 @@ router.get('/locations', (_req, res) => {
   })).sort((a, b) => b.count - a.count);
 
   return res.json({ locations });
+ } catch (error) {
+  return next(error);
+ }
 });
 
 // GET /api/properties/my-listings
-router.get('/my-listings', authenticate, requireRole(['landlord', 'admin']), (req: AuthenticatedRequest, res: Response) => {
+router.get('/my-listings', authenticate, requireRole(['landlord', 'admin']), async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+ try {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-  const properties = db.getProperties().filter(p => p.landlordId === req.user!.id);
-  const enriched = properties.map(p => {
-    const inquiries = db.getInquiries({ propertyId: p.id });
+  const properties = await db.getProperties({ landlordId: req.user.id });
+  const enriched = await Promise.all(properties.map(async p => {
+    const inquiries = await db.getInquiries({ propertyId: p.id });
     return {
       ...p,
       inquiriesCount: inquiries.length,
       pendingInquiriesCount: inquiries.filter(i => i.status === 'pending').length
     };
-  });
+  }));
 
   return res.json({ properties: enriched });
+ } catch (error) {
+  return next(error);
+ }
 });
 
 // GET /api/properties/:id
-router.get('/:id', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const property = db.getPropertyById(id);
+    const property = await db.getPropertyById(id);
 
     if (!property) {
       return res.status(404).json({ error: 'Property listing not found.' });
     }
 
     // Increment views
-    db.incrementPropertyViews(id);
+    await db.incrementPropertyViews(id);
 
-    const landlord = db.getUserById(property.landlordId);
+    const landlord = await db.getUserById(property.landlordId);
     const currentUserId = req.user?.id;
-    const isFavorite = currentUserId ? db.isFavorite(currentUserId, property.id) : false;
-    const inquiries = db.getInquiries({ propertyId: property.id });
+    const isFavorite = currentUserId ? await db.isFavorite(currentUserId, property.id) : false;
+    const inquiries = await db.getInquiries({ propertyId: property.id });
 
     // Find similar properties in same neighborhood or type
-    const similar = db.getProperties()
+    const similar = await Promise.all((await db.getProperties())
       .filter(p => p.id !== id && (p.neighborhood === property.neighborhood || p.propertyType === property.propertyType))
       .slice(0, 3)
-      .map(p => ({
+      .map(async p => ({
         ...p,
-        isFavorite: currentUserId ? db.isFavorite(currentUserId, p.id) : false
-      }));
+        isFavorite: currentUserId ? await db.isFavorite(currentUserId, p.id) : false
+      })));
 
-    const reviews = db.getReviews(property.id).map(r => {
-      const reviewer = db.getUserById(r.renterId);
+    const reviews = await Promise.all((await db.getReviews(property.id)).map(async r => {
+      const reviewer = await db.getUserById(r.renterId);
       return {
         ...r,
         renter: reviewer ? { id: reviewer.id, name: reviewer.name, avatar: reviewer.avatar } : null
       };
-    });
+    }));
 
     const averageRating = reviews.length > 0
       ? Number((reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1))
@@ -283,7 +291,7 @@ router.get('/:id', optionalAuth, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // POST /api/properties
-router.post('/', authenticate, requireRole(['landlord', 'admin']), (req: AuthenticatedRequest, res: Response) => {
+router.post('/', authenticate, requireRole(['landlord', 'admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -316,7 +324,7 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), (req: Authent
     let formattedImages: PropertyImage[] = [];
     if (Array.isArray(images) && images.length > 0) {
       formattedImages = images.map((img: any, idx: number) => ({
-        id: `img_${Date.now()}_${idx}`,
+        id: `img_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
         propertyId: propId,
         imageUrl: typeof img === 'string' ? img : img.imageUrl,
         isPrimary: idx === 0 || img.isPrimary === true,
@@ -327,7 +335,7 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), (req: Authent
       // Fallback default high quality interior image
       formattedImages = [
         {
-          id: `img_${Date.now()}_0`,
+          id: `img_${Date.now()}_0_${Math.random().toString(36).substring(2, 7)}`,
           propertyId: propId,
           imageUrl: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80',
           isPrimary: true,
@@ -363,7 +371,7 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), (req: Authent
       updatedAt: new Date().toISOString()
     };
 
-    db.createProperty(newProperty);
+    await db.createProperty(newProperty);
 
     return res.status(201).json({
       message: 'Property listing created successfully!',
@@ -376,12 +384,12 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), (req: Authent
 });
 
 // PUT /api/properties/:id
-router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.put('/:id', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const { id } = req.params;
-    const property = db.getPropertyById(id);
+    const property = await db.getPropertyById(id);
 
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
@@ -429,12 +437,12 @@ router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
     if (availableFrom !== undefined) updates.availableFrom = availableFrom;
     if (contactPreference !== undefined) updates.contactPreference = contactPreference;
     if (status !== undefined) updates.status = status;
-    if (amenities !== undefined) updates.amenities = amenities;
+    if (Array.isArray(amenities)) updates.amenities = amenities;
     if (req.user.role === 'admin' && isFeatured !== undefined) updates.isFeatured = isFeatured;
 
     if (images && Array.isArray(images)) {
       updates.images = images.map((img: any, idx: number) => ({
-        id: img.id || `img_${Date.now()}_${idx}`,
+        id: img.id || `img_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
         propertyId: id,
         imageUrl: typeof img === 'string' ? img : img.imageUrl,
         isPrimary: idx === 0 || img.isPrimary === true,
@@ -443,7 +451,7 @@ router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
       }));
     }
 
-    const updated = db.updateProperty(id, updates);
+    const updated = await db.updateProperty(id, updates);
     return res.json({ message: 'Property updated successfully', property: updated });
   } catch (error) {
     console.error('Update property error:', error);
@@ -452,7 +460,7 @@ router.put('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
 });
 
 // PATCH /api/properties/:id/status
-router.patch('/:id/status', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.patch('/:id/status', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
@@ -463,7 +471,7 @@ router.patch('/:id/status', authenticate, (req: AuthenticatedRequest, res: Respo
       return res.status(400).json({ error: 'Valid status is required (active, rented, pending_approval, archived)' });
     }
 
-    const property = db.getPropertyById(id);
+    const property = await db.getPropertyById(id);
     if (!property) {
       return res.status(404).json({ error: 'Property not found' });
     }
@@ -472,7 +480,7 @@ router.patch('/:id/status', authenticate, (req: AuthenticatedRequest, res: Respo
       return res.status(403).json({ error: 'Access denied.' });
     }
 
-    const updated = db.updateProperty(id, { status });
+    const updated = await db.updateProperty(id, { status });
     return res.json({ message: `Property status updated to ${status}`, property: updated });
   } catch (error) {
     return res.status(500).json({ error: 'Failed to update property status' });
@@ -480,12 +488,12 @@ router.patch('/:id/status', authenticate, (req: AuthenticatedRequest, res: Respo
 });
 
 // DELETE /api/properties/:id
-router.delete('/:id', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.delete('/:id', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const { id } = req.params;
-    const property = db.getPropertyById(id);
+    const property = await db.getPropertyById(id);
 
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
@@ -495,7 +503,7 @@ router.delete('/:id', authenticate, (req: AuthenticatedRequest, res: Response) =
       return res.status(403).json({ error: 'You do not have permission to delete this listing.' });
     }
 
-    db.deleteProperty(id);
+    await db.deleteProperty(id);
     return res.json({ message: 'Property deleted successfully.' });
   } catch (error) {
     console.error('Delete property error:', error);
@@ -504,16 +512,16 @@ router.delete('/:id', authenticate, (req: AuthenticatedRequest, res: Response) =
 });
 
 // GET /api/properties/:id/reviews
-router.get('/:id/reviews', (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id/reviews', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const property = db.getPropertyById(id);
+    const property = await db.getPropertyById(id);
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 
-    const reviews = db.getReviews(id).map(r => {
-      const reviewer = db.getUserById(r.renterId);
+    const reviews = await Promise.all((await db.getReviews(id)).map(async r => {
+      const reviewer = await db.getUserById(r.renterId);
       return {
         ...r,
         renter: reviewer ? {
@@ -522,7 +530,7 @@ router.get('/:id/reviews', (req: AuthenticatedRequest, res: Response) => {
           avatar: reviewer.avatar
         } : null
       };
-    });
+    }));
 
     const averageRating = reviews.length > 0
       ? Number((reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1))
@@ -535,14 +543,14 @@ router.get('/:id/reviews', (req: AuthenticatedRequest, res: Response) => {
 });
 
 // POST /api/properties/:id/reviews
-router.post('/:id/reviews', authenticate, (req: AuthenticatedRequest, res: Response) => {
+router.post('/:id/reviews', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const { id } = req.params;
     const { rating, comment } = req.body;
 
-    const property = db.getPropertyById(id);
+    const property = await db.getPropertyById(id);
     if (!property) {
       return res.status(404).json({ error: 'Property not found.' });
     }
@@ -560,7 +568,7 @@ router.post('/:id/reviews', authenticate, (req: AuthenticatedRequest, res: Respo
       return res.status(400).json({ error: 'Review comment cannot be empty.' });
     }
 
-    const newReview = db.createReview({
+    const newReview = await db.createReview({
       propertyId: id,
       landlordId: property.landlordId,
       renterId: req.user.id,
@@ -569,7 +577,7 @@ router.post('/:id/reviews', authenticate, (req: AuthenticatedRequest, res: Respo
     });
 
     // Notify landlord
-    db.createNotification(
+    await db.createNotification(
       property.landlordId,
       'New Property Review',
       `${req.user.name} left a ${numRating}-star review for "${property.title}".`,
