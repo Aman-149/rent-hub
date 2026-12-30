@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, SlidersHorizontal, RotateCcw, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { PropertyType } from '../../types';
 
@@ -58,6 +58,14 @@ const ALL_AMENITIES = [
   'Gym Access'
 ];
 
+// The filters live in the URL, which updates a beat after each keystroke. Text
+// fields keep their own copy so the cursor doesn't jump while typing.
+function useDraft(value: string) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return [draft, setDraft] as const;
+}
+
 export const PropertyFilter: React.FC<PropertyFilterProps> = ({
   filters,
   onChange,
@@ -65,6 +73,9 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
   totalResults
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [q, setQ] = useDraft(filters.q);
+  const [minPrice, setMinPrice] = useDraft(filters.minPrice);
+  const [maxPrice, setMaxPrice] = useDraft(filters.maxPrice);
 
   const handleInputChange = (field: keyof FilterState, value: any) => {
     onChange({
@@ -104,13 +115,19 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
             id="input-filter-search"
             type="text"
             placeholder="Search by keyword, address, or features..."
-            value={filters.q}
-            onChange={(e) => handleInputChange('q', e.target.value)}
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              handleInputChange('q', e.target.value);
+            }}
             className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors"
           />
-          {filters.q && (
+          {q && (
             <button
-              onClick={() => handleInputChange('q', '')}
+              onClick={() => {
+                setQ('');
+                handleInputChange('q', '');
+              }}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-zinc-600"
             >
               Clear
@@ -202,8 +219,11 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
                   id="input-min-price"
                   type="number"
                   placeholder="Min"
-                  value={filters.minPrice}
-                  onChange={(e) => handleInputChange('minPrice', e.target.value)}
+                  value={minPrice}
+                  onChange={(e) => {
+                    setMinPrice(e.target.value);
+                    handleInputChange('minPrice', e.target.value);
+                  }}
                   className="w-full px-3 py-1.5 bg-zinc-50 border border-zinc-200 rounded-lg text-xs"
                 />
                 <span className="text-zinc-400">-</span>
@@ -211,8 +231,11 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
                   id="input-max-price"
                   type="number"
                   placeholder="Max"
-                  value={filters.maxPrice}
-                  onChange={(e) => handleInputChange('maxPrice', e.target.value)}
+                  value={maxPrice}
+                  onChange={(e) => {
+                    setMaxPrice(e.target.value);
+                    handleInputChange('maxPrice', e.target.value);
+                  }}
                   className="w-full px-3 py-1.5 bg-zinc-50 border border-zinc-200 rounded-lg text-xs"
                 />
               </div>

@@ -1,10 +1,41 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building, LayoutGrid, List, SearchX } from 'lucide-react';
 import { Property } from '../types';
 import { api } from '../services/api';
 import { PropertyCard } from '../components/properties/PropertyCard';
 import { PropertyFilter } from '../components/properties/PropertyFilter';
+
+// The URL is the only copy of the filters, so links, Back/Forward, reload and
+// sharing all show the same results.
+function readFilters(params: URLSearchParams) {
+  return {
+    q: params.get('q') || '',
+    neighborhood: params.get('neighborhood') || 'all',
+    propertyType: params.get('propertyType') || 'all',
+    minPrice: params.get('minPrice') || '',
+    maxPrice: params.get('maxPrice') || '',
+    bedrooms: params.get('bedrooms') || 'any',
+    bathrooms: params.get('bathrooms') || 'any',
+    isFurnished: params.get('isFurnished') || '',
+    amenities: params.get('amenities')?.split(',') ?? [],
+    sort: params.get('sort') || 'newest',
+    page: Math.max(1, parseInt(params.get('page') || '1', 10) || 1)
+  };
+}
+
+type Filters = ReturnType<typeof readFilters>;
+
+// Values equal to the default are left out to keep the URL short.
+function toSearchParams(filters: Filters) {
+  const defaults = readFilters(new URLSearchParams());
+  const params = new URLSearchParams();
+  (Object.keys(defaults) as Array<keyof Filters>).forEach(key => {
+    const value = String(filters[key]);
+    if (value && value !== String(defaults[key])) params.set(key, value);
+  });
+  return params;
+}
 
 export const BrowsePropertiesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -15,88 +46,57 @@ export const BrowsePropertiesPage: React.FC = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-  // Filter state
-  const [filters, setFilters] = useState({
-    q: searchParams.get('q') || '',
-    neighborhood: searchParams.get('neighborhood') || 'all',
-    propertyType: searchParams.get('propertyType') || 'all',
-    minPrice: searchParams.get('minPrice') || '',
-    maxPrice: searchParams.get('maxPrice') || '',
-    bedrooms: searchParams.get('bedrooms') || 'any',
-    bathrooms: searchParams.get('bathrooms') || 'any',
-    isFurnished: searchParams.get('isFurnished') || '',
-    amenities: searchParams.get('amenities') ? searchParams.get('amenities')!.split(',') : [],
-    sort: searchParams.get('sort') || 'newest',
-    page: parseInt(searchParams.get('page') || '1', 10)
-  });
-
-  const fetchProperties = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const params: Record<string, any> = {
-        sort: filters.sort,
-        page: filters.page,
-        limit: 12
-      };
-
-      if (filters.q) params.q = filters.q;
-      if (filters.neighborhood && filters.neighborhood !== 'all') params.neighborhood = filters.neighborhood;
-      if (filters.propertyType && filters.propertyType !== 'all') params.propertyType = filters.propertyType;
-      if (filters.minPrice) params.minPrice = filters.minPrice;
-      if (filters.maxPrice) params.maxPrice = filters.maxPrice;
-      if (filters.bedrooms && filters.bedrooms !== 'any') params.bedrooms = filters.bedrooms;
-      if (filters.bathrooms && filters.bathrooms !== 'any') params.bathrooms = filters.bathrooms;
-      if (filters.isFurnished) params.isFurnished = filters.isFurnished;
-      if (filters.amenities && filters.amenities.length > 0) params.amenities = filters.amenities.join(',');
-
-      const res = await api.getProperties(params);
-      setProperties(res.properties || []);
-      setTotalCount(res.pagination?.total || 0);
-      setTotalPages(res.pagination?.totalPages || 1);
-    } catch (err) {
-      console.error('Failed to fetch properties:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
+  const query = searchParams.toString();
+  const filters = useMemo(() => readFilters(new URLSearchParams(query)), [query]);
 
   useEffect(() => {
-    fetchProperties();
-  }, [fetchProperties]);
+    // A slower, older request must not overwrite newer results.
+    let isStale = false;
 
-  const handleFilterChange = (newFilters: any) => {
-    setFilters({ ...newFilters, page: 1 });
-    const newParams = new URLSearchParams();
-    Object.entries(newFilters).forEach(([key, val]) => {
-      if (key === 'amenities' && Array.isArray(val) && val.length > 0) {
-        newParams.append('amenities', val.join(','));
-      } else if (val !== '' && val !== 'all' && val !== 'any' && key !== 'amenities') {
-        newParams.append(key, String(val));
+    async function loadProperties() {
+      setIsLoading(true);
+      try {
+        const res = await api.getProperties({
+          ...Object.fromEntries(toSearchParams(filters)),
+          sort: filters.sort,
+          page: filters.page,
+          limit: 12
+        });
+        if (isStale) return;
+        const pages = res.pagination?.totalPages || 1;
+        // An old link can point past the last page.
+        if (res.pagination?.total && filters.page > pages) {
+          setSearchParams(toSearchParams({ ...filters, page: pages }), { replace: true });
+          return;
+        }
+        setProperties(res.properties || []);
+        setTotalCount(res.pagination?.total || 0);
+        setTotalPages(pages);
+      } catch (err) {
+        console.error('Failed to fetch properties:', err);
+      } finally {
+        if (!isStale) setIsLoading(false);
       }
-    });
-    setSearchParams(newParams);
+    }
+
+    loadProperties();
+    return () => {
+      isStale = true;
+    };
+  }, [filters]);
+
+  const handleFilterChange = (newFilters: Omit<Filters, 'page'>) => {
+    // Typing replaces the history entry, so Back doesn't undo one letter at a time.
+    const isTyping = (['q', 'minPrice', 'maxPrice'] as const).some(key => newFilters[key] !== filters[key]);
+    setSearchParams(toSearchParams({ ...newFilters, page: 1 }), { replace: isTyping });
   };
 
   const handleResetFilters = () => {
-    const resetState = {
-      q: '',
-      neighborhood: 'all',
-      propertyType: 'all',
-      minPrice: '',
-      maxPrice: '',
-      bedrooms: 'any',
-      bathrooms: 'any',
-      isFurnished: '',
-      amenities: [],
-      sort: 'newest',
-      page: 1
-    };
-    setFilters(resetState);
     setSearchParams(new URLSearchParams());
   };
 
   const handlePageChange = (newPage: number) => {
-    setFilters(prev => ({ ...prev, page: newPage }));
+    setSearchParams(toSearchParams({ ...filters, page: newPage }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
