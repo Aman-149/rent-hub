@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   MessageSquare,
@@ -17,6 +17,25 @@ import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 
+function formatTime(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDay(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric'
+  });
+}
+
 export const MessagesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeConvParam = searchParams.get('conv');
@@ -31,7 +50,9 @@ export const MessagesPage: React.FC = () => {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
+  // Stay at the newest message unless the user has scrolled up to read history.
+  const followLatestRef = useRef(true);
 
   // Load conversations
   const loadConversations = async (keepSelection = true) => {
@@ -66,6 +87,7 @@ export const MessagesPage: React.FC = () => {
 
   // Load messages for selected conversation
   const loadMessages = async (convId: string) => {
+    followLatestRef.current = true;
     setIsLoadingMessages(true);
     try {
       const res = await api.getMessages(convId);
@@ -98,10 +120,16 @@ export const MessagesPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [selectedConvId]);
 
-  // Scroll to bottom when messages update
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  // Scroll only the message list; scrollIntoView would also move the whole page.
+  useLayoutEffect(() => {
+    const list = messageListRef.current;
+    if (list && followLatestRef.current) list.scrollTop = list.scrollHeight;
+  }, [messages, isLoadingMessages, selectedConvId, conversations.length]);
+
+  const handleMessageListScroll = () => {
+    const list = messageListRef.current;
+    if (list) followLatestRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,6 +140,7 @@ export const MessagesPage: React.FC = () => {
 
     try {
       const res = await api.sendMessage(selectedConvId, content);
+      followLatestRef.current = true;
       setMessages(prev => [...prev, res.message]);
       loadConversations(true);
     } catch (err: any) {
@@ -132,11 +161,12 @@ export const MessagesPage: React.FC = () => {
   });
 
   return (
-    <div className="bg-zinc-50/50 min-h-[calc(100vh-4rem)] py-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-3xl border border-zinc-200 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[700px] h-[calc(100vh-8rem)]">
+    // Exactly the screen below the 65px header: only the panes scroll, never the page.
+    <div className="bg-zinc-50/50 h-[calc(100dvh-65px)] sm:py-6">
+      <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 h-full">
+        <div className="bg-white sm:rounded-3xl sm:border border-zinc-200 sm:shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 grid-rows-[minmax(0,1fr)] h-full">
           {/* Left Pane: Conversations List */}
-          <div className={`md:col-span-4 border-r border-zinc-200 flex flex-col ${selectedConvId ? 'hidden md:flex' : 'flex'}`}>
+          <div className={`md:col-span-4 min-h-0 min-w-0 border-r border-zinc-200 flex flex-col ${selectedConvId ? 'hidden md:flex' : 'flex'}`}>
             {/* Header */}
             <div className="p-4 border-b border-zinc-100 bg-zinc-50/50">
               <h2 className="text-base font-bold text-zinc-900 flex items-center gap-2">
@@ -158,7 +188,7 @@ export const MessagesPage: React.FC = () => {
             </div>
 
             {/* Conversation Threads */}
-            <div className="flex-1 overflow-y-auto divide-y divide-zinc-100">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-zinc-100">
               {isLoadingList ? (
                 <div className="p-8 text-center text-xs text-zinc-400">Loading chats...</div>
               ) : filteredConversations.length === 0 ? (
@@ -196,10 +226,11 @@ export const MessagesPage: React.FC = () => {
                           <h4 className="text-xs font-bold text-zinc-900 truncate">
                             {conv.otherUser?.name}
                           </h4>
-                          <span className="text-[10px] text-zinc-400">
-                            {conv.lastMessage?.createdAt
-                              ? new Date(conv.lastMessage.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                              : ''}
+                          <span className="text-[10px] text-zinc-500 shrink-0 ml-2">
+                            {conv.lastMessage?.createdAt &&
+                              (formatDay(conv.lastMessage.createdAt) === 'Today'
+                                ? formatTime(conv.lastMessage.createdAt)
+                                : formatDay(conv.lastMessage.createdAt))}
                           </span>
                         </div>
 
@@ -221,7 +252,7 @@ export const MessagesPage: React.FC = () => {
           </div>
 
           {/* Right Pane: Active Chat */}
-          <div className={`md:col-span-8 flex flex-col bg-zinc-50/30 ${!selectedConvId ? 'hidden md:flex' : 'flex'}`}>
+          <div className={`md:col-span-8 min-h-0 min-w-0 flex flex-col bg-zinc-50/30 ${!selectedConvId ? 'hidden md:flex' : 'flex'}`}>
             {selectedConv ? (
               <>
                 {/* Chat Top Header */}
@@ -272,7 +303,11 @@ export const MessagesPage: React.FC = () => {
                 </div>
 
                 {/* Message Stream */}
-                <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4">
+                <div
+                  ref={messageListRef}
+                  onScroll={handleMessageListScroll}
+                  className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4"
+                >
                   {isLoadingMessages ? (
                     <div className="text-center py-10 text-xs text-zinc-400">Loading chat history...</div>
                   ) : messages.length === 0 ? (
@@ -280,13 +315,18 @@ export const MessagesPage: React.FC = () => {
                       Send a message to begin discussing details with {selectedConv.otherUser?.name}.
                     </div>
                   ) : (
-                    messages.map(msg => {
+                    messages.map((msg, index) => {
                       const isMe = msg.senderId === user?.id;
+                      const day = formatDay(msg.createdAt);
+                      const startsDay = index === 0 || formatDay(messages[index - 1].createdAt) !== day;
                       return (
                         <div
                           key={msg.id}
                           className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                         >
+                          {startsDay && (
+                            <div className="self-center mb-4 text-[11px] font-semibold text-zinc-500">{day}</div>
+                          )}
                           <div
                             className={`max-w-[75%] sm:max-w-[65%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm ${
                               isMe
@@ -297,9 +337,7 @@ export const MessagesPage: React.FC = () => {
                             <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                           </div>
                           <div className="flex items-center gap-1 mt-1 text-[10px] text-zinc-400 px-1">
-                            <span>
-                              {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
+                            <span>{formatTime(msg.createdAt)}</span>
                             {isMe && (
                               msg.isRead ? (
                                 <CheckCheck className="w-3 h-3 text-emerald-600" />
@@ -312,7 +350,6 @@ export const MessagesPage: React.FC = () => {
                       );
                     })
                   )}
-                  <div ref={messagesEndRef} />
                 </div>
 
                 {/* Input Box */}

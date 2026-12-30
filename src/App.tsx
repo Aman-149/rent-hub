@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './store/authContext';
 import { ToastProvider } from './components/common/Toast';
 import { ChatWidget } from './components/common/ChatWidget';
@@ -48,6 +48,13 @@ const ProtectedRoute: React.FC<{
   }
 
   return <>{children}</>;
+};
+
+// The chat fills the screen, so the footer and assistant button would cover it.
+// Hidden rather than unmounted to keep the assistant's conversation.
+const HideOnMessages: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation();
+  return <div hidden={pathname === '/messages'}>{children}</div>;
 };
 
 export function App() {
@@ -143,8 +150,10 @@ export function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
-            <Footer />
-            <ChatWidget />
+            <HideOnMessages>
+              <Footer />
+              <ChatWidget />
+            </HideOnMessages>
           </div>
         </ToastProvider>
       </AuthProvider>
