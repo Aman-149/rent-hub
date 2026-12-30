@@ -183,13 +183,13 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* Right Action Bar */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
             {/* Landlord CTA button */}
             {user?.role === 'landlord' && (
               <Link
                 id="nav-add-property-btn"
                 to="/properties/new"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors"
+                className="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>Post Property</span>
@@ -198,10 +198,13 @@ export const Navbar: React.FC = () => {
 
             {/* Notifications */}
             {isAuthenticated && (
-              <div className="relative" ref={notifRef}>
+              <div className="md:relative" ref={notifRef}>
                 <button
                   id="nav-notifications-btn"
-                  onClick={() => setNotificationsOpen(!notificationsOpen)}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setNotificationsOpen(!notificationsOpen);
+                  }}
                   className="relative p-2 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors"
                   aria-label="Notifications"
                 >
@@ -216,7 +219,7 @@ export const Navbar: React.FC = () => {
                 {notificationsOpen && (
                   <div
                     id="notifications-dropdown"
-                    className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white shadow-xl border border-zinc-200 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2"
+                    className="absolute inset-x-3 top-full mt-2 md:inset-x-auto md:right-0 md:w-96 rounded-2xl bg-white shadow-xl border border-zinc-200 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2"
                   >
                     <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100 bg-zinc-50/50">
                       <div className="flex items-center gap-2">
@@ -273,7 +276,7 @@ export const Navbar: React.FC = () => {
 
             {/* User Dropdown or Login/Register */}
             {isAuthenticated && user ? (
-              <div className="relative" ref={userMenuRef}>
+              <div className="hidden md:block relative" ref={userMenuRef}>
                 <button
                   id="nav-user-menu-btn"
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
@@ -369,7 +372,7 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-2">
                 <Link
                   id="nav-login-btn"
                   to="/login"
@@ -386,25 +389,25 @@ export const Navbar: React.FC = () => {
                 </Link>
               </div>
             )}
-          </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-2">
-            {isAuthenticated && (
-              <Link
-                to={getDashboardLink()}
-                className="p-1.5 text-zinc-700 rounded-lg hover:bg-zinc-100"
+            {/* Mobile Menu Button */}
+            <div className="flex md:hidden items-center gap-2">
+              {isAuthenticated && (
+                <Link
+                  to={getDashboardLink()}
+                  className="p-1.5 text-zinc-700 rounded-lg hover:bg-zinc-100"
+                >
+                  <LayoutDashboard className="w-5 h-5" />
+                </Link>
+              )}
+              <button
+                id="mobile-menu-toggle"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl"
               >
-                <LayoutDashboard className="w-5 h-5" />
-              </Link>
-            )}
-            <button
-              id="mobile-menu-toggle"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl"
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              </button>
+            </div>
           </div>
         </div>
       </div>
