@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bed, Bath, Maximize2, MapPin, Heart, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
 import { Property } from '../../types';
-import { api } from '../../services/api';
+import { api, mediaUrl } from '../../services/api';
 import { useAuth } from '../../store/authContext';
 import { useToast } from '../common/Toast';
 
@@ -61,7 +61,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onFavorite
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
         <Link to={`/properties/${property.id}`} className="block w-full h-full">
           <img
-            src={mainImage}
+            src={mediaUrl(mainImage)}
             alt={property.title}
             className={`w-full h-full object-cover transition-transform duration-300 ${
               isRented ? 'grayscale-[40%] contrast-90' : 'group-hover:scale-105'

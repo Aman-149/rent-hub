@@ -27,7 +27,7 @@ import {
   User as UserIcon
 } from 'lucide-react';
 import { Property, Review } from '../types';
-import { api } from '../services/api';
+import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 import { PropertyCard } from '../components/properties/PropertyCard';
@@ -299,7 +299,7 @@ export const PropertyDetailsPage: React.FC = () => {
           {/* Main Large Image */}
           <div className="lg:col-span-2 aspect-[16/10] rounded-3xl overflow-hidden bg-zinc-900 relative shadow-sm border border-zinc-200">
             <img
-              src={property.images[activeImageIndex]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80'}
+              src={mediaUrl(property.images[activeImageIndex]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80')}
               alt={property.title}
               className="w-full h-full object-cover"
             />
@@ -321,7 +321,7 @@ export const PropertyDetailsPage: React.FC = () => {
                 }`}
               >
                 <img
-                  src={img.imageUrl}
+                  src={mediaUrl(img.imageUrl)}
                   alt={`View ${idx + 1}`}
                   className="w-full h-full object-cover"
                 />

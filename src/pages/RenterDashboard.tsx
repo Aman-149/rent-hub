@@ -13,7 +13,7 @@ import {
   Eye
 } from 'lucide-react';
 import { Inquiry, Property, RenterStats } from '../types';
-import { api } from '../services/api';
+import { api, mediaUrl } from '../services/api';
 import { useToast } from '../components/common/Toast';
 import { PropertyCard } from '../components/properties/PropertyCard';
 
@@ -181,7 +181,7 @@ export const RenterDashboard: React.FC = () => {
                   {/* Property & Landlord */}
                   <div className="flex items-start gap-3.5">
                     <img
-                      src={inq.property?.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&auto=format&fit=crop&q=80'}
+                      src={mediaUrl(inq.property?.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&auto=format&fit=crop&q=80')}
                       alt=""
                       className="w-16 h-16 rounded-2xl object-cover shrink-0 ring-1 ring-zinc-200"
                     />

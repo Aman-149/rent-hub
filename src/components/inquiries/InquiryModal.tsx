@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, Send, ShieldCheck } from 'lucide-react';
 import { Property } from '../../types';
-import { api } from '../../services/api';
+import { api, mediaUrl } from '../../services/api';
 import { useAuth } from '../../store/authContext';
 import { useToast } from '../common/Toast';
 
@@ -87,7 +87,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           {/* Property snippet */}
           <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-2xl border border-zinc-100">
             <img
-              src={property.images[0]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&auto=format&fit=crop&q=80'}
+              src={mediaUrl(property.images[0]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=100&auto=format&fit=crop&q=80')}
               alt={property.title}
               className="w-14 h-14 rounded-xl object-cover ring-1 ring-zinc-200"
             />

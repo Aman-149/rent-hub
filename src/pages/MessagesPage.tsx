@@ -13,7 +13,7 @@ import {
   User as UserIcon
 } from 'lucide-react';
 import { Conversation, Message } from '../types';
-import { api } from '../services/api';
+import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 
@@ -259,7 +259,7 @@ export const MessagesPage: React.FC = () => {
                       className="hidden sm:flex items-center gap-2 p-2 bg-zinc-50 hover:bg-zinc-100 rounded-xl border border-zinc-200 text-xs transition-colors"
                     >
                       <img
-                        src={selectedConv.property.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=80&auto=format&fit=crop&q=80'}
+                        src={mediaUrl(selectedConv.property.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=80&auto=format&fit=crop&q=80')}
                         alt=""
                         className="w-8 h-8 rounded-lg object-cover"
                       />

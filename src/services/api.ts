@@ -1,4 +1,11 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
+
+// Uploaded photos are stored as "/uploads/..." paths on the API host, which can
+// differ from the host serving the page. Use this wherever a stored photo is shown.
+export function mediaUrl(url: string): string {
+  return url.startsWith('/uploads/') ? `${API_ORIGIN}${url}` : url;
+}
 
 function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('renthub_token');
@@ -21,11 +28,17 @@ export async function apiRequest<T = any>(
     headers,
   });
 
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const errorMsg = data.error || data.message || `Request failed with status ${response.status}`;
+    const errorMsg = data?.error || data?.message || `Request failed with status ${response.status}`;
     throw new Error(errorMsg);
+  }
+
+  // A web page in place of JSON means the request never reached the API.
+  if (data === null) {
+    console.error(`No JSON from ${url}. Check VITE_API_BASE_URL.`);
+    throw new Error("Couldn't reach the RentHub server. Please try again later.");
   }
 
   return data as T;

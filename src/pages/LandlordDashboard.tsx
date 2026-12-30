@@ -17,7 +17,7 @@ import {
   User as UserIcon
 } from 'lucide-react';
 import { Property, Inquiry, InquiryStatus } from '../types';
-import { api } from '../services/api';
+import { api, mediaUrl } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export const LandlordDashboard: React.FC = () => {
@@ -234,7 +234,7 @@ export const LandlordDashboard: React.FC = () => {
                     {/* Left details */}
                     <div className="flex items-center gap-4">
                       <img
-                        src={property.images[0]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=120&auto=format&fit=crop&q=80'}
+                        src={mediaUrl(property.images[0]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=120&auto=format&fit=crop&q=80')}
                         alt={property.title}
                         className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 ring-1 ring-zinc-200"
                       />

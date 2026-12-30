@@ -14,7 +14,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { Property } from '../types';
-import { api } from '../services/api';
+import { api, mediaUrl } from '../services/api';
 import { PropertyCard } from '../components/properties/PropertyCard';
 import { useAuth } from '../store/authContext';
 
@@ -260,7 +260,7 @@ export const HomePage: React.FC = () => {
                   className="group relative rounded-2xl overflow-hidden aspect-[4/3] border border-zinc-200 shadow-sm hover:shadow-md transition-all"
                 >
                   <img
-                    src={loc.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80'}
+                    src={mediaUrl(loc.image || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&auto=format&fit=crop&q=80')}
                     alt={loc.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
