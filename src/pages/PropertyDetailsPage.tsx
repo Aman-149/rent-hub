@@ -445,7 +445,7 @@ export const PropertyDetailsPage: React.FC = () => {
                             <UserIcon className="w-4 h-4 text-zinc-500" />
                           </div>
                           <div>
-                            <h5 className="text-xs font-bold text-zinc-900">{rev.user?.name || 'Verified Tenant'}</h5>
+                            <h5 className="text-xs font-bold text-zinc-900">{rev.renter?.name || 'Verified Tenant'}</h5>
                             <span className="text-[10px] text-zinc-400">
                               {new Date(rev.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                             </span>
@@ -552,7 +552,9 @@ export const PropertyDetailsPage: React.FC = () => {
                       <div className="flex items-center gap-1.5">
                         <h4 className="text-sm font-bold text-zinc-900 truncate">{property.landlord.name}</h4>
                         {property.landlord.isVerified && (
-                          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" title="Verified Landlord" />
+                          <span title="Verified Landlord" className="shrink-0">
+                            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                          </span>
                         )}
                       </div>
                       <span className="text-[11px] text-zinc-500 block">Property Owner</span>

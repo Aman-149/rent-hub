@@ -183,7 +183,9 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onFavorite
                 {property.landlord.name}
               </span>
               {property.landlord.isVerified && (
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" title="Verified Landlord" />
+                <span title="Verified Landlord" className="shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                </span>
               )}
             </div>
           ) : (
