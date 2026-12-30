@@ -8,10 +8,12 @@ import { useToast } from '../common/Toast';
 
 interface PropertyCardProps {
   property: Property;
+  layout?: 'grid' | 'list';
   onFavoriteChange?: (propertyId: string, isFav: boolean) => void;
 }
 
-export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onFavoriteChange }) => {
+export const PropertyCard: React.FC<PropertyCardProps> = ({ property, layout = 'grid', onFavoriteChange }) => {
+  const isList = layout === 'list';
   const { isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -53,13 +55,13 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onFavorite
   return (
     <div
       id={`property-card-${property.id}`}
-      className="group relative bg-white rounded-2xl border border-zinc-200/90 overflow-hidden shadow-sm hover:shadow-md hover:border-zinc-300 transition-all duration-200 flex flex-col h-full"
+      className={`group relative bg-white rounded-2xl border border-zinc-200/90 overflow-hidden shadow-sm hover:shadow-md hover:border-zinc-300 transition-all duration-200 flex h-full flex-col ${isList ? 'sm:flex-row' : ''}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* Top Image Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
-        <Link to={`/properties/${property.id}`} className="block w-full h-full">
+      <div className={`relative aspect-[16/10] w-full overflow-hidden bg-zinc-100 ${isList ? 'sm:aspect-auto sm:w-72 lg:w-80 sm:shrink-0' : ''}`}>
+        <Link to={`/properties/${property.id}`} className="absolute inset-0 block">
           <img
             src={mediaUrl(mainImage)}
             alt={property.title}
@@ -124,7 +126,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onFavorite
       </div>
 
       {/* Content */}
-      <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between">
+      <div className="p-4 sm:p-5 flex flex-col flex-1 min-w-0 justify-between">
         <div>
           {/* Price */}
           <div className="flex items-baseline justify-between mb-1.5">

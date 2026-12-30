@@ -114,7 +114,8 @@ export const BrowsePropertiesPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          {/* Phones show one column either way, so the toggle appears from sm up */}
+          <div className="hidden sm:flex items-center gap-2">
             <button
               onClick={() => setViewMode('grid')}
               className={`p-2 rounded-lg border transition-colors ${
@@ -183,7 +184,7 @@ export const BrowsePropertiesPage: React.FC = () => {
           <div>
             <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
               {properties.map(property => (
-                <PropertyCard key={property.id} property={property} />
+                <PropertyCard key={property.id} property={property} layout={viewMode} />
               ))}
             </div>
 
