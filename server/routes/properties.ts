@@ -4,6 +4,19 @@ import { authenticate, optionalAuth, requireRole, AuthenticatedRequest } from '.
 
 const router = Router();
 
+// Inquiry states that show the renter really dealt with the landlord about this home.
+const REVIEW_STATUSES = ['viewing_scheduled', 'approved'];
+
+async function reviewEligibility(property: Property, userId: string) {
+  if (property.landlordId === userId) return 'owner';
+  if ((await db.getReviews(property.id)).some(r => r.renterId === userId)) return 'reviewed';
+  const inquiries = await db.getInquiries({ propertyId: property.id, renterId: userId });
+  return inquiries.some(i => REVIEW_STATUSES.includes(i.status)) ? 'eligible' : 'not_eligible';
+}
+
+const averageOf = (reviews: { rating: number }[]) =>
+  reviews.length ? Number((reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)) : null;
+
 // GET /api/properties
 router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -260,9 +273,7 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
       };
     }));
 
-    const averageRating = reviews.length > 0
-      ? Number((reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1))
-      : 5.0;
+    const averageRating = averageOf(reviews);
 
     return res.json({
       property: {
@@ -272,6 +283,7 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
         averageRating,
         reviewsCount: reviews.length,
         reviews,
+        reviewEligibility: currentUserId ? await reviewEligibility(property, currentUserId) : undefined,
         landlord: landlord ? {
           id: landlord.id,
           name: landlord.name,
@@ -532,9 +544,7 @@ router.get('/:id/reviews', async (req: AuthenticatedRequest, res: Response) => {
       };
     }));
 
-    const averageRating = reviews.length > 0
-      ? Number((reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1))
-      : 5.0;
+    const averageRating = averageOf(reviews);
 
     return res.json({ reviews, averageRating, totalCount: reviews.length });
   } catch (error) {
@@ -555,8 +565,15 @@ router.post('/:id/reviews', authenticate, async (req: AuthenticatedRequest, res:
       return res.status(404).json({ error: 'Property not found.' });
     }
 
-    if (property.landlordId === req.user.id) {
+    const eligibility = await reviewEligibility(property, req.user.id);
+    if (eligibility === 'owner') {
       return res.status(400).json({ error: 'Landlords cannot review their own properties.' });
+    }
+    if (eligibility === 'reviewed') {
+      return res.status(409).json({ error: "You've already reviewed this listing." });
+    }
+    if (eligibility === 'not_eligible') {
+      return res.status(403).json({ error: 'You can review this listing after the landlord schedules your viewing or approves your application.' });
     }
 
     const numRating = Number(rating);
@@ -575,6 +592,9 @@ router.post('/:id/reviews', authenticate, async (req: AuthenticatedRequest, res:
       rating: Math.round(numRating),
       comment: comment.trim()
     });
+    if (!newReview) {
+      return res.status(409).json({ error: "You've already reviewed this listing." });
+    }
 
     // Notify landlord
     await db.createNotification(

@@ -55,7 +55,8 @@ export interface Property {
   favoritedAt?: string;
   inquiriesCount?: number;
   pendingInquiriesCount?: number;
-  averageRating?: number;
+  averageRating?: number | null;
+  reviewEligibility?: 'eligible' | 'reviewed' | 'not_eligible' | 'owner';
   reviewsCount?: number;
   reviews?: Review[];
   landlord?: {

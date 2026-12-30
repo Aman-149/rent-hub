@@ -103,13 +103,7 @@ export const PropertyDetailsPage: React.FC = () => {
       setReviews(prev => [res.review, ...prev]);
       setNewComment('');
       setNewRating(5);
-      if (res.averageRating && res.reviewCount) {
-        setProperty(prev => prev ? {
-          ...prev,
-          averageRating: res.averageRating,
-          reviewCount: res.reviewCount
-        } : prev);
-      }
+      setProperty(prev => prev ? { ...prev, reviewEligibility: 'reviewed' } : prev);
     } catch (err: any) {
       showToast(err.message || 'Failed to submit review', 'error');
     } finally {
@@ -213,6 +207,9 @@ export const PropertyDetailsPage: React.FC = () => {
 
   const isOwner = user?.id === property.landlordId;
   const isRented = property.status === 'rented';
+  const averageRating = reviews.length
+    ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+    : null;
 
   return (
     <div className="bg-zinc-50/40 min-h-screen pb-16">
@@ -401,29 +398,33 @@ export const PropertyDetailsPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-100 pb-4">
                 <div>
                   <h3 className="text-lg font-bold text-zinc-900">Tenant Ratings & Reviews</h3>
-                  <p className="text-xs text-zinc-500 mt-0.5">Authentic feedback from verified renters and guests.</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">Renters can post after a scheduled viewing or an approved application.</p>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1 text-amber-500">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        className={`w-4 h-4 ${
-                          (property.averageRating || 5) >= star
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'text-zinc-200'
-                        }`}
-                      />
-                    ))}
+                {averageRating === null ? (
+                  <span className="text-xs font-semibold text-zinc-500">No reviews yet</span>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1 text-amber-500">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={`w-4 h-4 ${
+                            averageRating >= star
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-zinc-200'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-sm font-extrabold text-zinc-900">
+                      {averageRating.toFixed(1)}
+                    </span>
+                    <span className="text-xs text-zinc-500">
+                      ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
+                    </span>
                   </div>
-                  <span className="text-sm font-extrabold text-zinc-900">
-                    {(property.averageRating || 5.0).toFixed(1)}
-                  </span>
-                  <span className="text-xs text-zinc-400">
-                    ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
-                  </span>
-                </div>
+                )}
               </div>
 
               {/* Reviews List */}
@@ -432,9 +433,6 @@ export const PropertyDetailsPage: React.FC = () => {
                   <div className="text-center py-8 bg-zinc-50 rounded-2xl border border-zinc-100">
                     <Star className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-zinc-600">No reviews yet for this listing</p>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
-                      Be the first to share your rental inspection or tenancy experience!
-                    </p>
                   </div>
                 ) : (
                   reviews.map((rev) => (
@@ -445,7 +443,7 @@ export const PropertyDetailsPage: React.FC = () => {
                             <UserIcon className="w-4 h-4 text-zinc-500" />
                           </div>
                           <div>
-                            <h5 className="text-xs font-bold text-zinc-900">{rev.renter?.name || 'Verified Tenant'}</h5>
+                            <h5 className="text-xs font-bold text-zinc-900">{rev.renter?.name || 'Former user'}</h5>
                             <span className="text-[10px] text-zinc-400">
                               {new Date(rev.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                             </span>
@@ -483,6 +481,14 @@ export const PropertyDetailsPage: React.FC = () => {
                       Sign In
                     </Link>
                   </div>
+                ) : property.reviewEligibility !== 'eligible' ? (
+                  <p className="p-4 bg-zinc-50 rounded-2xl border border-zinc-100 text-xs text-zinc-600">
+                    {property.reviewEligibility === 'owner'
+                      ? "You can't review your own listing."
+                      : property.reviewEligibility === 'reviewed'
+                        ? "You've already reviewed this listing."
+                        : 'You can review this listing after the landlord schedules your viewing or approves your application.'}
+                  </p>
                 ) : (
                   <form onSubmit={handleSubmitReview} className="space-y-3">
                     <div className="flex items-center gap-2">

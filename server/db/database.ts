@@ -435,10 +435,15 @@ class Database {
     return this.store.find('reviews', propertyId ? { propertyId } : undefined);
   }
 
+  /** Returns null if this renter already reviewed this listing. */
   public async createReview(review: Omit<Review, 'id' | 'createdAt'>) {
-    const newRev: Review = { ...review, id: newId('rev'), createdAt: new Date().toISOString() };
-    await this.store.insert('reviews', newRev);
-    return newRev;
+    const { propertyId, renterId } = review;
+    return this.store.transaction(async tx => {
+      if ((await tx.find('reviews', { propertyId, renterId })).length) return null;
+      const newRev: Review = { ...review, id: newId('rev'), createdAt: new Date().toISOString() };
+      await tx.insert('reviews', newRev);
+      return newRev;
+    }, `review:${propertyId}:${renterId}`);
   }
 
   // Database Management & DevOps
