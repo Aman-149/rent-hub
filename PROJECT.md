@@ -262,8 +262,8 @@ Report `status` lifecycle: `pending → reviewed → action_taken / dismissed`.
 
 ### Dual storage mode
 [server/db/database.ts](server/db/database.ts) abstracts data access so the rest of the app is storage-agnostic:
-- If `DATABASE_URL` is set → connects to **PostgreSQL** using the schema above.
-- If not set → falls back to a **local JSON file** (`server/data/db.json`) that mirrors the same entities, enabling zero-config local development and demos without installing Postgres.
+- If `DATABASE_URL` is set → all data is stored in **PostgreSQL** using the schema above (implemented in `server/db/postgresStore.ts`). The server creates or upgrades tables on startup and exits if it cannot connect.
+- If not set → uses a **local JSON file** (`server/data/db.json`) that mirrors the same entities, enabling zero-config local development and demos without installing Postgres.
 - `db.getDatabaseStatus()` reports which engine is active, connection health, table list, and total record counts (surfaced via `/api/health` and the admin database tools).
 
 ---

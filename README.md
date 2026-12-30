@@ -34,7 +34,7 @@ The app runs at `http://localhost:5173` with the API server on port 3000.
 - `JWT_SECRET` — secret used to sign authentication tokens (required)
 - `PORT` — port for the API server (default: 3000)
 - `FRONTEND_URL` — deployed frontend origin, used for CORS
-- `DATABASE_URL` — optional PostgreSQL connection string; falls back to an embedded JSON file database if unset
+- `DATABASE_URL` — PostgreSQL connection string (set this in production). If unset, data goes to a local JSON file instead. If set but the database is unreachable, the server refuses to start
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — optional; if both are set, an admin account is created automatically on startup (see below)
 
 ## Accounts
