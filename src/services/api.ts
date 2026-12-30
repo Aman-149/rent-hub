@@ -53,6 +53,9 @@ export const api = {
   changePassword: (data: any) => apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }),
   forgotPassword: (data: any) => apiRequest('/auth/forgot-password', { method: 'POST', body: JSON.stringify(data) }),
 
+  resetPassword: (data: { token: string; password: string }) =>
+    apiRequest('/auth/reset-password', { method: 'POST', body: JSON.stringify(data) }),
+
   // Properties
   getProperties: (params?: Record<string, any>) => {
     const searchParams = new URLSearchParams();

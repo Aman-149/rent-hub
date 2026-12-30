@@ -1,10 +1,24 @@
 import { Router, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import { db, User } from '../db/database';
-import { generateToken } from '../utils/jwt';
+import { generateToken, generateResetToken, readResetTokenUserId, verifyResetToken } from '../utils/jwt';
+import { isEmailConfigured, sendEmail } from '../utils/email';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
+
+// In-memory sliding window, so the reset form cannot be used to flood an inbox.
+const RESET_WINDOW_MS = 15 * 60_000;
+const resetRequests = new Map<string, number[]>();
+
+function tooManyResetRequests(key: string, limit: number): boolean {
+  const now = Date.now();
+  const recent = (resetRequests.get(key) || []).filter(t => now - t < RESET_WINDOW_MS);
+  const limited = recent.length >= limit;
+  if (!limited) recent.push(now);
+  resetRequests.set(key, recent);
+  return limited;
+}
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
@@ -189,19 +203,62 @@ router.post('/change-password', authenticate, async (req: AuthenticatedRequest, 
 router.post('/forgot-password', async (req, res, next) => {
   try {
     const { email } = req.body;
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return res.status(400).json({ error: 'Email is required' });
     }
 
-    const user = await db.getUserByEmail(email);
-    if (!user) {
-      // For security, give generic message
-      return res.json({ message: 'If an account exists with this email, password reset instructions have been generated.' });
+    // The link is built from configuration only, never from request headers.
+    const production = process.env.NODE_ENV === 'production';
+    const appUrl = (process.env.FRONTEND_URL || (production ? '' : `http://localhost:${process.env.PORT || 5000}`)).replace(/\/$/, '');
+    if (production && (!isEmailConfigured() || !appUrl)) {
+      console.error('Password reset requested but BREVO_API_KEY, EMAIL_FROM or FRONTEND_URL is not set.');
+      return res.status(503).json({ error: "Password reset by email isn't available yet." });
     }
 
-    return res.json({
-      message: 'Password reset link has been dispatched to your email.'
-    });
+    const address = email.trim().toLowerCase();
+    if (tooManyResetRequests(`email:${address}`, 3) || tooManyResetRequests(`ip:${req.ip}`, 10)) {
+      return res.status(429).json({ error: 'Too many reset requests. Please wait 15 minutes and try again.' });
+    }
+
+    const user = await db.getUserByEmail(address);
+    if (user) {
+      const link = `${appUrl}/reset-password#token=${generateResetToken(user.id, user.passwordHash)}`;
+      if (isEmailConfigured()) {
+        // Not awaited: the response must not take longer for addresses that exist.
+        sendEmail(
+          user.email,
+          'Reset your RentHub password',
+          `Hello ${user.name},\n\nOpen this link to choose a new password. It works for 1 hour.\n\n${link}\n\nIf you didn't ask for this, you can ignore this email.`
+        ).catch(error => console.error('Password reset email failed:', error));
+      } else {
+        console.log(`[RentHub] Email is not configured. Password reset link for ${user.email}: ${link}`);
+      }
+    }
+
+    // Same answer whether or not the account exists.
+    return res.json({ message: 'If an account exists for that email, a reset link has been sent.' });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// POST /api/auth/reset-password
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    if (typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+    }
+
+    const userId = typeof token === 'string' ? readResetTokenUserId(token) : null;
+    const user = userId ? await db.getUserById(userId) : undefined;
+    if (!user || !verifyResetToken(token, user.passwordHash)) {
+      return res.status(400).json({ error: 'This reset link has expired or was already used.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, await bcrypt.genSalt(10));
+    await db.updateUser(user.id, { passwordHash });
+    return res.json({ message: 'Password updated. You can sign in now.' });
   } catch (error) {
     return next(error);
   }

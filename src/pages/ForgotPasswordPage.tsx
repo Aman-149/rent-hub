@@ -17,7 +17,6 @@ export const ForgotPasswordPage: React.FC = () => {
     try {
       await api.forgotPassword({ email });
       setIsSubmitted(true);
-      showToast('Password reset instructions sent to your email', 'success');
     } catch (err: any) {
       showToast(err.message || 'Error requesting password reset', 'error');
     } finally {
@@ -49,7 +48,7 @@ export const ForgotPasswordPage: React.FC = () => {
               <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
               <h3 className="text-base font-bold text-zinc-900">Check your inbox</h3>
               <p className="text-xs text-zinc-600 leading-relaxed">
-                We have dispatched password reset instructions to <strong>{email}</strong>. Please follow the link in the message.
+                If an account exists for <strong>{email}</strong>, we've sent it a reset link. The link works for 1 hour. Check your spam folder too.
               </p>
               <Link
                 to="/login"
