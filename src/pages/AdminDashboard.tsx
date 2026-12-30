@@ -315,7 +315,7 @@ export const AdminDashboard: React.FC = () => {
         {/* Tab 1: Overview */}
         {activeTab === 'overview' && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
                 <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Total Users</span>
                 <div className="text-2xl font-extrabold text-zinc-900 mt-2">{stats?.totalUsers || users.length}</div>
@@ -348,12 +348,6 @@ export const AdminDashboard: React.FC = () => {
                 <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Pending Reports</span>
                 <div className="text-2xl font-extrabold text-rose-600 mt-2">{stats?.pendingReports || 0}</div>
                 <span className="text-[10px] text-zinc-400 mt-1 block">Needs attention</span>
-              </div>
-
-              <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
-                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Health</span>
-                <div className="text-2xl font-extrabold text-emerald-600 mt-2">100%</div>
-                <span className="text-[10px] text-emerald-700 font-semibold mt-1 block">All systems active</span>
               </div>
             </div>
 
@@ -679,7 +673,7 @@ export const AdminDashboard: React.FC = () => {
                     {dbStatus?.engine || 'Relational PostgreSQL / Embedded Engine'}
                   </h2>
                   <p className="text-sm text-zinc-600 mt-1 max-w-2xl">
-                    RentHub is configured with dual-mode database support. When deployed with a <code className="bg-zinc-100 text-purple-700 px-1.5 py-0.5 rounded font-mono text-xs">DATABASE_URL</code>, it runs on native PostgreSQL. In local or standalone environments, it persists atomically to durable storage with zero data loss.
+                    RentHub is configured with dual-mode database support. When deployed with a <code className="bg-zinc-100 text-purple-700 px-1.5 py-0.5 rounded font-mono text-xs">DATABASE_URL</code>, it runs on native PostgreSQL. In local or standalone environments, it stores data in a JSON file on the server.
                   </p>
                 </div>
 
@@ -723,11 +717,11 @@ export const AdminDashboard: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Storage Footprint</span>
-                  <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus?.storageSizeFormatted || '42 KB'}</div>
+                  <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus?.storageSizeFormatted || '—'}</div>
                 </div>
                 <div>
                   <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Database Tables</span>
-                  <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus?.tables.length || 10} Tables</div>
+                  <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus ? `${dbStatus.tables.length} Tables` : '—'}</div>
                 </div>
                 <div>
                   <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Engine Mode</span>

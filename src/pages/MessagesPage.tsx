@@ -4,7 +4,6 @@ import {
   MessageSquare,
   Send,
   Building,
-  ShieldCheck,
   Check,
   CheckCheck,
   Phone,
@@ -270,9 +269,6 @@ export const MessagesPage: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3 className="text-sm font-bold text-zinc-900">{selectedConv.otherUser?.name}</h3>
-                        {selectedConv.otherUser?.isVerified && (
-                          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                        )}
                         <span className="px-2 py-0.5 text-[10px] font-bold rounded capitalize bg-zinc-100 text-zinc-700">
                           {selectedConv.otherUser?.role}
                         </span>

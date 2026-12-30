@@ -84,13 +84,13 @@ export const HomePage: React.FC = () => {
           <div className="text-center max-w-3xl mx-auto mb-10 lg:mb-12">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-6 backdrop-blur-sm">
               <Sparkles className="w-3.5 h-3.5" />
-              Trusted Addis Ababa Rental Marketplace
+              Addis Ababa Rental Marketplace
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
               Find a place you'll <span className="text-emerald-400 underline decoration-emerald-500/40">love to live</span>.
             </h1>
             <p className="mt-4 text-base sm:text-lg text-zinc-300 max-w-2xl mx-auto leading-relaxed">
-              Explore verified apartments, villas, studios, and condominiums across Bole, Kazanchis, CMC, and Old Airport. Direct landlord messaging and transparent pricing.
+              Explore apartments, villas, studios, and condominiums across Bole, Kazanchis, CMC, and Old Airport. Message landlords directly and compare monthly rent.
             </p>
           </div>
 
@@ -346,7 +346,7 @@ export const HomePage: React.FC = () => {
                     <div className="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-bold shrink-0">2</div>
                     <div>
                       <h4 className="text-sm font-semibold text-zinc-900">Direct Landlord Contact</h4>
-                      <p className="text-xs text-zinc-500">Submit a structured viewing inquiry or chat live through RentHub's secure messenger.</p>
+                      <p className="text-xs text-zinc-500">Submit a structured viewing inquiry or chat live through RentHub's messenger.</p>
                     </div>
                   </div>
 
@@ -428,9 +428,9 @@ export const HomePage: React.FC = () => {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-base font-bold text-white">Verified Listings & Landlords</h4>
+                <h4 className="text-base font-bold text-white">Report Suspicious Listings</h4>
                 <p className="text-xs text-emerald-200/80 mt-1 leading-relaxed">
-                  Real photos, verified host identities, and active community moderation to prevent scams.
+                  Flag a listing that looks wrong and an administrator can take it down.
                 </p>
               </div>
             </div>
@@ -442,7 +442,7 @@ export const HomePage: React.FC = () => {
               <div>
                 <h4 className="text-base font-bold text-white">Direct In-App Messaging</h4>
                 <p className="text-xs text-emerald-200/80 mt-1 leading-relaxed">
-                  Chat directly with owners, arrange viewings safely, and keep all communication organized.
+                  Chat directly with owners, arrange viewings, and keep all communication organized.
                 </p>
               </div>
             </div>
@@ -452,9 +452,9 @@ export const HomePage: React.FC = () => {
                 <Key className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="text-base font-bold text-white">Zero Hidden Broker Fees</h4>
+                <h4 className="text-base font-bold text-white">Monthly Rent Up Front</h4>
                 <p className="text-xs text-emerald-200/80 mt-1 leading-relaxed">
-                  Clear, transparent monthly rates set directly by property owners.
+                  Each listing shows the monthly rent the landlord set.
                 </p>
               </div>
             </div>

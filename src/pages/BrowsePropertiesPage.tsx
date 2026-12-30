@@ -110,7 +110,7 @@ export const BrowsePropertiesPage: React.FC = () => {
               Properties for Rent in Addis Ababa
             </h1>
             <p className="text-xs sm:text-sm text-zinc-500 mt-1">
-              Browse apartments, houses, and studios with up-to-date pricing and verified hosts.
+              Browse apartments, houses, and studios across Addis Ababa.
             </p>
           </div>
 

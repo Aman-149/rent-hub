@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Clock,
   ChevronRight,
-  TrendingUp,
   Sparkles,
   AlertCircle,
   User as UserIcon
@@ -166,9 +165,6 @@ export const LandlordDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.totalViews || properties.reduce((acc, p) => acc + (p.viewsCount || 0), 0)}
             </div>
-            <span className="text-[11px] text-emerald-600 font-semibold mt-1 block flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" /> High renter interest
-            </span>
           </div>
 
           <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
@@ -218,7 +214,7 @@ export const LandlordDashboard: React.FC = () => {
                 <Building className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-zinc-900">You have no listed properties</h3>
                 <p className="text-xs text-zinc-500 mt-1">
-                  Start posting houses, apartments, or studios to connect with verified renters.
+                  Start posting houses, apartments, or studios to connect with renters.
                 </p>
                 <Link
                   to="/properties/new"

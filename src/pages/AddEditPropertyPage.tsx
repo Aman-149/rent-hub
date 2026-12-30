@@ -266,7 +266,7 @@ export const AddEditPropertyPage: React.FC = () => {
               {isEditing ? 'Edit Property Listing' : 'Post a New Property for Rent'}
             </h1>
             <p className="text-xs text-zinc-500 mt-1">
-              Provide thorough and accurate details to attract verified renters across Addis Ababa.
+              Provide thorough and accurate details to attract renters across Addis Ababa.
             </p>
           </div>
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ShieldCheck, Mail, Phone, MapPin, Heart } from 'lucide-react';
+import { Building2, Mail, MapPin, Heart } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
@@ -18,14 +18,8 @@ export const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="text-sm text-zinc-400 max-w-sm leading-relaxed">
-              Ethiopia's premier trusted house and apartment rental marketplace. Connecting verified landlords with quality tenants across Addis Ababa and beyond.
+              A house and apartment rental marketplace for Addis Ababa, connecting landlords and renters.
             </p>
-            <div className="flex items-center gap-3 pt-2 text-xs text-zinc-400">
-              <span className="flex items-center gap-1.5 bg-zinc-800/80 px-2.5 py-1.5 rounded-lg border border-zinc-700/50">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                Verified Listings & Safe Inquiries
-              </span>
-            </div>
           </div>
 
           {/* Popular Addis Locations */}
@@ -110,10 +104,6 @@ export const Footer: React.FC = () => {
               <li className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Bole Medhanialem, Addis Ababa</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>+251 911 000 000</span>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-emerald-400 shrink-0" />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bed, Bath, Maximize2, MapPin, Heart, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
+import { Bed, Bath, Maximize2, MapPin, Heart, Sparkles, User as UserIcon } from 'lucide-react';
 import { Property } from '../../types';
 import { api, mediaUrl } from '../../services/api';
 import { useAuth } from '../../store/authContext';
@@ -186,11 +186,6 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, layout = '
               <span className="text-zinc-600 truncate font-medium max-w-[110px]">
                 {property.landlord.name}
               </span>
-              {property.landlord.isVerified && (
-                <span title="Verified Landlord" className="shrink-0">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                </span>
-              )}
             </div>
           ) : (
             <span className="text-zinc-400">Owner listed</span>

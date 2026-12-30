@@ -69,7 +69,7 @@ export const RegisterPage: React.FC = () => {
           </Link>
           <h2 className="text-xl font-bold text-zinc-900">Create your RentHub account</h2>
           <p className="text-xs text-zinc-500 mt-1">
-            Join Ethiopia's premier rental platform to list or discover properties.
+            Join RentHub to list or discover properties.
           </p>
         </div>
 

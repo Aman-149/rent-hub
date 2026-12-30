@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, ShieldCheck, KeyRound } from 'lucide-react';
+import { User, KeyRound } from 'lucide-react';
 import { useAuth } from '../store/authContext';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
@@ -83,11 +83,6 @@ export const UserProfilePage: React.FC = () => {
                 <div className="w-24 h-24 rounded-full bg-zinc-100 ring-4 ring-emerald-500/20 shadow-md flex items-center justify-center">
                   <User className="w-10 h-10 text-zinc-500" />
                 </div>
-                {user.isVerified && (
-                  <div className="absolute bottom-0 right-0 p-1.5 bg-emerald-600 rounded-full text-white ring-2 ring-white" title="Verified Member">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                )}
               </div>
 
               <h3 className="text-base font-bold text-zinc-900">{user.name}</h3>

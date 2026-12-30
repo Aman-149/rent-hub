@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Calendar, Clock, Send, ShieldCheck } from 'lucide-react';
+import { X, Calendar, Clock, Send, Info } from 'lucide-react';
 import { Property } from '../../types';
 import { api, mediaUrl } from '../../services/api';
 import { useAuth } from '../../store/authContext';
@@ -148,8 +148,8 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 text-[11px] text-zinc-500 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Your contact details and inquiries are safely communicated on RentHub.</span>
+            <Info className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>The landlord will see your name, email and phone number with this inquiry.</span>
           </div>
 
           {/* Actions */}

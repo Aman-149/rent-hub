@@ -9,7 +9,6 @@ import {
   Heart,
   Share2,
   AlertTriangle,
-  ShieldCheck,
   MessageSquare,
   Sparkles,
   Wifi,
@@ -567,11 +566,6 @@ export const PropertyDetailsPage: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <h4 className="text-sm font-bold text-zinc-900 truncate">{property.landlord.name}</h4>
-                        {property.landlord.isVerified && (
-                          <span title="Verified Landlord" className="shrink-0">
-                            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                          </span>
-                        )}
                       </div>
                       <span className="text-[11px] text-zinc-500 block">Property Owner</span>
                     </div>
@@ -626,12 +620,7 @@ export const PropertyDetailsPage: React.FC = () => {
               </div>
 
               {/* Safety & Report links */}
-              <div className="pt-4 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-500">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  RentHub Verified
-                </span>
-
+              <div className="pt-4 border-t border-zinc-100 flex items-center justify-end text-xs text-zinc-500">
                 <button
                   onClick={() => setIsReportOpen(true)}
                   className="text-zinc-400 hover:text-rose-600 font-medium transition-colors flex items-center gap-1"
