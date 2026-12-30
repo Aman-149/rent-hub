@@ -63,29 +63,40 @@ router.post('/start', authenticate, async (req: AuthenticatedRequest, res: Respo
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { landlordId, propertyId, initialMessage } = req.body;
+    const { landlordId, renterId, propertyId, initialMessage } = req.body;
 
     if (!landlordId) {
       return res.status(400).json({ error: 'Landlord ID is required.' });
     }
 
-    if (landlordId === req.user.id) {
-      return res.status(400).json({ error: 'You cannot start a conversation with yourself.' });
+    // A landlord opens a thread by naming the renter. Anyone else is the renter.
+    const startedByLandlord = landlordId === req.user.id;
+
+    if (startedByLandlord) {
+      if (typeof renterId !== 'string' || !renterId || renterId === req.user.id) {
+        return res.status(400).json({ error: 'You cannot start a conversation with yourself.' });
+      }
+      // Landlords may only contact renters who have inquired with them.
+      const inquiries = await db.getInquiries({ landlordId, renterId });
+      if (!inquiries.some(i => !propertyId || i.propertyId === propertyId)) {
+        return res.status(403).json({ error: 'You can only message renters who have sent you an inquiry.' });
+      }
     }
 
-    const landlord = await db.getUserById(landlordId);
-    if (!landlord) {
-      return res.status(404).json({ error: 'Landlord not found.' });
+    const otherUserId: string = startedByLandlord ? renterId : landlordId;
+    const otherUser = await db.getUserById(otherUserId);
+    if (!otherUser) {
+      return res.status(404).json({ error: 'User not found.' });
     }
 
-    const conv = await db.findOrCreateConversation(landlordId, req.user.id, propertyId);
+    const conv = await db.findOrCreateConversation(landlordId, startedByLandlord ? renterId : req.user.id, propertyId);
 
     if (initialMessage && initialMessage.trim()) {
-      await db.createMessage(conv.id, req.user.id, landlordId, initialMessage.trim());
-      // Create notification for landlord
+      await db.createMessage(conv.id, req.user.id, otherUserId, initialMessage.trim());
+      // Notify the other participant
       const propTitle = propertyId ? (await db.getPropertyById(propertyId))?.title : 'a listing';
       await db.createNotification(
-        landlordId,
+        otherUserId,
         'New Message Received',
         `${req.user.name} sent you a message regarding ${propTitle || 'a listing'}.`,
         'new_message',

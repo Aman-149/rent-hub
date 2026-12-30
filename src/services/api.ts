@@ -82,7 +82,7 @@ export const api = {
 
   // Conversations & Messages
   getConversations: () => apiRequest('/conversations'),
-  startConversation: (data: { landlordId: string; propertyId?: string; initialMessage?: string }) =>
+  startConversation: (data: { landlordId: string; renterId?: string; propertyId?: string; initialMessage?: string }) =>
     apiRequest('/conversations/start', { method: 'POST', body: JSON.stringify(data) }),
   getMessages: (conversationId: string) => apiRequest(`/conversations/${conversationId}/messages`),
   sendMessage: (conversationId: string, content: string) =>

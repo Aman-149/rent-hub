@@ -18,10 +18,12 @@ import {
 } from 'lucide-react';
 import { Property, Inquiry, InquiryStatus } from '../types';
 import { api, mediaUrl } from '../services/api';
+import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 
 export const LandlordDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<'properties' | 'inquiries'>('properties');
@@ -95,10 +97,11 @@ export const LandlordDashboard: React.FC = () => {
 
   const handleChatWithRenter = async (inquiry: Inquiry) => {
     try {
+      // The inquiry already created a thread; open it without sending anything.
       const res = await api.startConversation({
         landlordId: inquiry.landlordId,
-        propertyId: inquiry.propertyId,
-        initialMessage: `Hello ${inquiry.renter?.name}, regarding your inquiry for ${inquiry.property?.title}...`
+        renterId: inquiry.renterId,
+        propertyId: inquiry.propertyId
       });
       navigate(`/messages?conv=${res.conversation.id}`);
     } catch (err: any) {
@@ -394,13 +397,16 @@ export const LandlordDashboard: React.FC = () => {
                         </select>
                       </div>
 
-                      <button
-                        onClick={() => handleChatWithRenter(inq)}
-                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl transition-colors"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>Chat With Tenant</span>
-                      </button>
+                      {/* Admins see everyone's inquiries but can only chat on their own */}
+                      {inq.landlordId === user?.id && (
+                        <button
+                          onClick={() => handleChatWithRenter(inq)}
+                          className="flex items-center justify-center gap-1.5 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-xl transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Chat With Tenant</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
