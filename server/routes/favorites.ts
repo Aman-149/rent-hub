@@ -12,7 +12,7 @@ router.get('/', authenticate, async (req: AuthenticatedRequest, res: Response) =
     const favorites = await db.getFavorites(req.user.id);
     const properties = (await Promise.all(favorites.map(async fav => {
       const prop = await db.getPropertyById(fav.propertyId);
-      if (!prop) return null;
+      if (!prop || (prop.status === 'pending_approval' && prop.landlordId !== req.user!.id && req.user!.role !== 'admin')) return null;
       const landlord = await db.getUserById(prop.landlordId);
       return {
         ...prop,
@@ -51,6 +51,8 @@ router.post('/:propertyId', authenticate, async (req: AuthenticatedRequest, res:
     if (isFav) {
       await db.removeFavorite(req.user.id, propertyId);
       return res.json({ isFavorite: false, message: 'Removed from favorites' });
+    } else if (property.status === 'pending_approval') {
+      return res.status(404).json({ error: 'Property not found.' });
     } else {
       await db.addFavorite(req.user.id, propertyId);
       return res.json({ isFavorite: true, message: 'Added to favorites' });

@@ -248,7 +248,7 @@ export const LandlordDashboard: React.FC = () => {
                             property.status === 'rented' ? 'bg-zinc-800 text-white' :
                             'bg-amber-100 text-amber-800'
                           }`}>
-                            {property.status}
+                            {property.status === 'pending_approval' ? 'Taken down' : property.status}
                           </span>
                           <span className="text-[11px] font-semibold text-zinc-500">{property.propertyType}</span>
                           <span className="text-[11px] text-zinc-400">• {property.viewsCount} views</span>
@@ -271,6 +271,9 @@ export const LandlordDashboard: React.FC = () => {
 
                     {/* Actions */}
                     <div className="flex flex-wrap items-center gap-2 pt-3 md:pt-0 border-t md:border-t-0 border-zinc-100">
+                      {property.status === 'pending_approval' ? (
+                        <span className="text-xs text-amber-800 max-w-[14rem]">An administrator took this down. Renters can't see it.</span>
+                      ) : (
                       <button
                         onClick={() => handleToggleStatus(property)}
                         className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors ${
@@ -281,6 +284,7 @@ export const LandlordDashboard: React.FC = () => {
                       >
                         {property.status === 'active' ? 'Mark Rented' : 'Mark Available'}
                       </button>
+                      )}
 
                       <Link
                         to={`/properties/${property.id}/edit`}

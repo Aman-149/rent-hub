@@ -93,6 +93,31 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const handleRestoreProperty = async (property: Property) => {
+    if (!window.confirm(`Restore "${property.title}"? Renters will be able to see it again.`)) return;
+    try {
+      await api.adminUpdatePropertyStatus(property.id, { status: 'active' });
+      showToast('Listing restored', 'success');
+      setProperties(prev => prev.map(p => p.id === property.id ? { ...p, status: 'active' } : p));
+    } catch (err: any) {
+      showToast(err.message || 'Failed to restore listing', 'error');
+    }
+  };
+
+  const handleTakeDown = async (report: ReportItem) => {
+    const title = report.property?.title || 'this listing';
+    if (!window.confirm(`Take down "${title}"? Renters will no longer see it and the landlord will be notified. You can restore it from the Properties tab.`)) return;
+    try {
+      await api.updateAdminReport(report.id, { status: 'action_taken' });
+      showToast('Listing taken down', 'success');
+      // The server also closes the other open reports on the same listing.
+      setReports(prev => prev.map(r => r.id === report.id || (r.propertyId === report.propertyId && r.status === 'pending') ? { ...r, status: 'action_taken' } : r));
+      setProperties(prev => prev.map(p => p.id === report.propertyId ? { ...p, status: 'pending_approval', isFeatured: false } : p));
+    } catch (err: any) {
+      showToast(err.message || 'Failed to take down listing', 'error');
+    }
+  };
+
   const handleDeleteProperty = async (propertyId: string) => {
     if (!window.confirm('Are you sure you want to permanently delete this listing?')) return;
     try {
@@ -507,7 +532,7 @@ export const AdminDashboard: React.FC = () => {
                           p.status === 'rented' ? 'bg-zinc-800 text-white' :
                           'bg-amber-100 text-amber-800'
                         }`}>
-                          {p.status}
+                          {p.status === 'pending_approval' ? 'Taken down' : p.status}
                         </span>
                       </td>
                       <td className="py-3 px-3">
@@ -532,6 +557,14 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </Link>
+                          {p.status === 'pending_approval' && (
+                            <button
+                              onClick={() => handleRestoreProperty(p)}
+                              className="px-2.5 py-1 text-[11px] font-bold rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                            >
+                              Restore
+                            </button>
+                          )}
                           <button
                             onClick={() => handleDeleteProperty(p.id)}
                             className="p-1.5 text-rose-600 hover:text-rose-700 bg-rose-50 rounded-lg"
@@ -571,7 +604,7 @@ export const AdminDashboard: React.FC = () => {
                         <span className={`px-2 py-0.5 text-[10px] font-bold rounded capitalize ${
                           report.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
                         }`}>
-                          {report.status}
+                          {report.status === 'action_taken' ? 'Taken down' : report.status}
                         </span>
                         <span className="text-[11px] text-zinc-400">
                           Reported on {new Date(report.createdAt).toLocaleDateString()}
@@ -610,10 +643,10 @@ export const AdminDashboard: React.FC = () => {
                             Dismiss
                           </button>
                           <button
-                            onClick={() => handleUpdateReport(report.id, 'action_taken')}
+                            onClick={() => handleTakeDown(report)}
                             className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl"
                           >
-                            Take Action
+                            Take Down Listing
                           </button>
                         </>
                       )}

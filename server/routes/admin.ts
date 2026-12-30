@@ -139,12 +139,27 @@ router.put('/properties/:id/status', authenticate, requireRole(['admin']), async
     const { id } = req.params;
     const { status, isFeatured } = req.body;
 
+    if (status && !['active', 'rented', 'pending_approval', 'archived'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid property status.' });
+    }
+
     const updates: any = {};
     if (status) updates.status = status;
     if (isFeatured !== undefined) updates.isFeatured = isFeatured;
 
+    const before = await db.getPropertyById(id);
     const updated = await db.updateProperty(id, updates);
     if (!updated) return res.status(404).json({ error: 'Property not found' });
+
+    if (before?.status === 'pending_approval' && updated.status === 'active') {
+      await db.createNotification(
+        updated.landlordId,
+        'Listing Restored',
+        `"${updated.title}" is visible to renters again. If it is already rented, mark it as rented.`,
+        'listing_restored',
+        '/dashboard/landlord'
+      );
+    }
 
     return res.json({ message: 'Property updated successfully', property: updated });
   } catch (error) {

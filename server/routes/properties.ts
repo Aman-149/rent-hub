@@ -1,8 +1,13 @@
 import { Router, Response, NextFunction } from 'express';
-import { db, Property, PropertyImage } from '../db/database';
+import { db, Property, PropertyImage, User } from '../db/database';
 import { authenticate, optionalAuth, requireRole, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
+
+// "pending_approval" means an administrator took the listing down after a report.
+// Only its owner and admins may still see it.
+const canView = (property: Property, user?: User) =>
+  property.status !== 'pending_approval' || user?.role === 'admin' || user?.id === property.landlordId;
 
 // Inquiry states that show the renter really dealt with the landlord about this home.
 const REVIEW_STATUSES = ['viewing_scheduled', 'approved'];
@@ -39,7 +44,7 @@ router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) =
       limit = '12'
     } = req.query;
 
-    let properties = await db.getProperties();
+    let properties = (await db.getProperties()).filter(p => canView(p, req.user));
 
     // Filter by status (public view only shows 'active' or 'rented' unless specifically requested by admin/landlord)
     if (status) {
@@ -189,7 +194,7 @@ router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) =
 // GET /api/properties/locations
 router.get('/locations', async (_req, res, next) => {
  try {
-  const properties = await db.getProperties();
+  const properties = (await db.getProperties()).filter(p => p.status !== 'pending_approval');
   const locationMap: Record<string, { count: number; avgPrice: number; sampleImage: string }> = {};
 
   properties.forEach(p => {
@@ -244,7 +249,7 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
     const { id } = req.params;
     const property = await db.getPropertyById(id);
 
-    if (!property) {
+    if (!property || !canView(property, req.user)) {
       return res.status(404).json({ error: 'Property listing not found.' });
     }
 
@@ -258,7 +263,7 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
 
     // Find similar properties in same neighborhood or type
     const similar = await Promise.all((await db.getProperties())
-      .filter(p => p.id !== id && (p.neighborhood === property.neighborhood || p.propertyType === property.propertyType))
+      .filter(p => p.id !== id && (p.status === 'active' || p.status === 'rented') && (p.neighborhood === property.neighborhood || p.propertyType === property.propertyType))
       .slice(0, 3)
       .map(async p => ({
         ...p,
@@ -433,6 +438,10 @@ router.put('/:id', authenticate, async (req: AuthenticatedRequest, res: Response
       isFeatured
     } = req.body;
 
+    if (req.user.role !== 'admin' && status !== undefined && status !== property.status &&
+        (property.status === 'pending_approval' || status === 'pending_approval')) {
+      return res.status(403).json({ error: "This listing was taken down by an administrator, so you can't change its status." });
+    }
     const updates: Partial<Property> = {};
     if (title !== undefined) updates.title = title.trim();
     if (description !== undefined) updates.description = description.trim();
@@ -491,6 +500,9 @@ router.patch('/:id/status', authenticate, async (req: AuthenticatedRequest, res:
     if (property.landlordId !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Access denied.' });
     }
+    if (req.user.role !== 'admin' && (property.status === 'pending_approval' || status === 'pending_approval')) {
+      return res.status(403).json({ error: "This listing was taken down by an administrator, so you can't change its status." });
+    }
 
     const updated = await db.updateProperty(id, { status });
     return res.json({ message: `Property status updated to ${status}`, property: updated });
@@ -524,11 +536,11 @@ router.delete('/:id', authenticate, async (req: AuthenticatedRequest, res: Respo
 });
 
 // GET /api/properties/:id/reviews
-router.get('/:id/reviews', async (req: AuthenticatedRequest, res: Response) => {
+router.get('/:id/reviews', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
     const property = await db.getPropertyById(id);
-    if (!property) {
+    if (!property || !canView(property, req.user)) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 
@@ -561,7 +573,7 @@ router.post('/:id/reviews', authenticate, async (req: AuthenticatedRequest, res:
     const { rating, comment } = req.body;
 
     const property = await db.getPropertyById(id);
-    if (!property) {
+    if (!property || !canView(property, req.user)) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 

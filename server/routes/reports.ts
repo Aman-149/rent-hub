@@ -74,6 +74,29 @@ router.put('/admin/:id', authenticate, requireRole(['admin']), async (req: Authe
       return res.status(404).json({ error: 'Report not found.' });
     }
 
+    if (status && !['pending', 'reviewed', 'action_taken', 'dismissed'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid report status.' });
+    }
+
+    // "Action taken" means the listing comes down.
+    if (status === 'action_taken') {
+      const property = await db.getPropertyById(report.propertyId);
+      if (property && property.status !== 'pending_approval') {
+        await db.updateProperty(property.id, { status: 'pending_approval', isFeatured: false });
+        await db.createNotification(
+          property.landlordId,
+          'Listing Taken Down',
+          `An administrator took down "${property.title}" after a report: ${report.reason}.`,
+          'listing_taken_down',
+          '/dashboard/landlord'
+        );
+      }
+      const sameListing = (await db.getReports()).filter(r => r.propertyId === report.propertyId && r.id !== id && r.status === 'pending');
+      for (const other of sameListing) {
+        await db.updateReport(other.id, { status });
+      }
+    }
+
     const updated = await db.updateReport(id, {
       status,
       adminNotes

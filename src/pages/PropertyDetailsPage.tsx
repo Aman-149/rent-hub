@@ -207,6 +207,7 @@ export const PropertyDetailsPage: React.FC = () => {
 
   const isOwner = user?.id === property.landlordId;
   const isRented = property.status === 'rented';
+  const isTakenDown = property.status === 'pending_approval';
   const averageRating = reviews.length
     ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
     : null;
@@ -259,6 +260,11 @@ export const PropertyDetailsPage: React.FC = () => {
               {property.isFeatured && (
                 <span className="flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-800 rounded-md">
                   <Sparkles className="w-3 h-3" /> Featured
+                </span>
+              )}
+              {isTakenDown && (
+                <span className="px-3 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-900">
+                  Taken down by an administrator. Hidden from renters.
                 </span>
               )}
               {isRented && (
@@ -588,7 +594,7 @@ export const PropertyDetailsPage: React.FC = () => {
                   <>
                     <button
                       id="btn-open-inquiry"
-                      disabled={isRented}
+                      disabled={isRented || isTakenDown}
                       onClick={() => {
                         if (!isAuthenticated) {
                           showToast('Please log in to send inquiries', 'info');
@@ -600,7 +606,7 @@ export const PropertyDetailsPage: React.FC = () => {
                       className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md transition-colors disabled:opacity-50"
                     >
                       <Calendar className="w-4 h-4" />
-                      <span>{isRented ? 'Currently Rented' : 'Send Inquiry / Schedule Tour'}</span>
+                      <span>{isTakenDown ? 'Taken Down' : isRented ? 'Currently Rented' : 'Send Inquiry / Schedule Tour'}</span>
                     </button>
 
                     <button
