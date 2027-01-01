@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, Send, Info } from 'lucide-react';
+import { formatAmount } from '../../utils/format';
 import { Property } from '../../types';
 import { api, mediaUrl } from '../../services/api';
 import { useAuth } from '../../store/authContext';
@@ -92,7 +93,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
               className="w-14 h-14 rounded-xl object-cover ring-1 ring-zinc-200"
             />
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-semibold text-emerald-700">{property.price.toLocaleString()} ETB / mo</span>
+              <span className="text-xs font-semibold text-emerald-700">{formatAmount(property.price)} ETB / mo</span>
               <h4 className="text-xs font-bold text-zinc-900 truncate">{property.title}</h4>
               <p className="text-[11px] text-zinc-500">{property.neighborhood}, {property.city}</p>
             </div>

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { db, User } from '../db/database';
 import { generateToken, generateResetToken, readResetTokenUserId, verifyResetToken } from '../utils/jwt';
 import { isEmailConfigured, sendEmail } from '../utils/email';
+import { isValidEmail } from '../utils/validation';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
@@ -27,6 +28,14 @@ router.post('/register', async (req, res) => {
 
     if (!name || !email || !password || !role) {
       return res.status(400).json({ error: 'Name, email, password, and role are required.' });
+    }
+
+    if ([name, password, phone ?? '', bio ?? ''].some(value => typeof value !== 'string') || !name.trim()) {
+      return res.status(400).json({ error: 'Name, password, phone, and bio must be text.' });
+    }
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
     if (!['renter', 'landlord'].includes(role)) {
@@ -99,6 +108,10 @@ router.post('/login', async (req, res) => {
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required.' });
+    }
+
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: 'Email and password must be text.' });
     }
 
     const user = await db.getUserByEmail(email);

@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   User as UserIcon
 } from 'lucide-react';
+import { formatAmount } from '../utils/format';
 import { Conversation, Message } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
@@ -292,7 +293,7 @@ export const MessagesPage: React.FC = () => {
                       />
                       <div className="text-left">
                         <div className="font-semibold text-zinc-900 truncate max-w-[140px]">{selectedConv.property.title}</div>
-                        <div className="text-[11px] text-emerald-700 font-bold">{selectedConv.property.price.toLocaleString()} ETB</div>
+                        <div className="text-[11px] text-emerald-700 font-bold">{formatAmount(selectedConv.property.price)} ETB</div>
                       </div>
                     </Link>
                   )}

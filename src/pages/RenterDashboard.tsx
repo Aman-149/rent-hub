@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Eye
 } from 'lucide-react';
+import { formatAmount } from '../utils/format';
 import { Inquiry, Property, RenterStats } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { useToast } from '../components/common/Toast';
@@ -188,7 +189,7 @@ export const RenterDashboard: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         {getStatusBadge(inq.status)}
-                        <span className="text-xs font-bold text-emerald-700">{inq.property?.price.toLocaleString()} ETB / mo</span>
+                        <span className="text-xs font-bold text-emerald-700">{formatAmount(inq.property?.price)} ETB / mo</span>
                       </div>
 
                       <Link

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bed, Bath, Maximize2, MapPin, Heart, Sparkles, User as UserIcon } from 'lucide-react';
+import { formatAmount } from '../../utils/format';
 import { Property } from '../../types';
 import { api, mediaUrl } from '../../services/api';
 import { useAuth } from '../../store/authContext';
@@ -131,7 +132,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, layout = '
           {/* Price */}
           <div className="flex items-baseline justify-between mb-1.5">
             <div className="text-xl font-bold text-zinc-900">
-              {property.price.toLocaleString()}{' '}
+              {formatAmount(property.price)}{' '}
               <span className="text-xs font-semibold text-emerald-700 uppercase">{property.currency || 'ETB'}</span>
               <span className="text-xs font-normal text-zinc-500"> / month</span>
             </div>

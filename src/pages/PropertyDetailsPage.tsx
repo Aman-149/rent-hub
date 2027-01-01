@@ -25,6 +25,7 @@ import {
   StarHalf,
   User as UserIcon
 } from 'lucide-react';
+import { formatAmount } from '../utils/format';
 import { Property, Review } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
@@ -286,7 +287,7 @@ export const PropertyDetailsPage: React.FC = () => {
 
           <div className="text-left md:text-right">
             <div className="text-3xl font-extrabold text-zinc-900">
-              {property.price.toLocaleString()}{' '}
+              {formatAmount(property.price)}{' '}
               <span className="text-sm font-bold text-emerald-700">{property.currency || 'ETB'}</span>
               <span className="text-xs font-normal text-zinc-500"> / month</span>
             </div>
@@ -551,7 +552,7 @@ export const PropertyDetailsPage: React.FC = () => {
               <div>
                 <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Monthly Rent</span>
                 <div className="text-2xl font-black text-zinc-900 mt-0.5">
-                  {property.price.toLocaleString()} {property.currency || 'ETB'}
+                  {formatAmount(property.price)} {property.currency || 'ETB'}
                 </div>
                 <span className="text-[11px] text-zinc-500">Contact preference: {property.contactPreference || 'Platform Chat'}</span>
               </div>

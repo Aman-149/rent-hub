@@ -58,6 +58,9 @@ async function startServer() {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
   app.use('/uploads', express.static(uploadsDir));
+  app.use('/uploads', (_req, res) => {
+    res.status(404).json({ error: 'Image not found.' });
+  });
 
   // Health check API with database diagnostic details
   app.get('/api/health', async (_req, res) => {
@@ -96,8 +99,15 @@ async function startServer() {
   app.use('/api/media', mediaRoutes);
   app.use('/api/chat', chatRoutes);
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
+  });
+
   // Global Error Handler for API
   app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    // Raised while reading the request, before any route runs.
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'The request is too large.' });
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request is not valid JSON.' });
     console.error('Unhandled server error:', err);
     res.status(500).json({ error: 'An internal server error occurred.' });
   });

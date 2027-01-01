@@ -1,6 +1,7 @@
 import { Router, Response, NextFunction } from 'express';
-import { db, Property, PropertyImage, User } from '../db/database';
+import { db, Property, User } from '../db/database';
 import { authenticate, optionalAuth, requireRole, AuthenticatedRequest } from '../middleware/auth';
+import { parsePropertyFields, ValidationError } from '../utils/validation';
 
 const router = Router();
 
@@ -312,68 +313,46 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), async (req: A
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-    const {
-      title,
-      description,
-      propertyType,
-      price,
-      currency = 'ETB',
-      city = 'Addis Ababa',
-      neighborhood,
-      address,
-      bedrooms,
-      bathrooms,
-      sizeSqFt,
-      isFurnished,
-      availableFrom,
-      contactPreference = 'Platform Chat',
-      amenities = [],
-      images = []
-    } = req.body;
+    const propId = `prop_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const { title, description, propertyType, price, neighborhood, bedrooms, bathrooms, images, ...optional } =
+      parsePropertyFields(req.body, propId);
 
     if (!title || !description || !propertyType || !price || !neighborhood) {
       return res.status(400).json({ error: 'Title, description, property type, price, and neighborhood are required.' });
     }
-
-    if (!Array.isArray(images) || images.length === 0) {
+    if (bedrooms === undefined || bathrooms === undefined) {
+      return res.status(400).json({ error: 'Number of bedrooms and bathrooms is required.' });
+    }
+    if (!images) {
       return res.status(400).json({ error: 'Please add at least one photo of the property.' });
     }
 
-    const propId = `prop_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-
-    const formattedImages: PropertyImage[] = images.map((img: any, idx: number) => ({
-      id: `img_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-      propertyId: propId,
-      imageUrl: typeof img === 'string' ? img : img.imageUrl,
-      isPrimary: idx === 0 || img.isPrimary === true,
-      caption: typeof img === 'object' ? img.caption : '',
-      sortOrder: idx + 1
-    }));
-
+    const city = optional.city ?? 'Addis Ababa';
+    const now = new Date().toISOString();
     const newProperty: Property = {
       id: propId,
       landlordId: req.user.id,
-      title: title.trim(),
-      description: description.trim(),
+      title,
+      description,
       propertyType,
-      price: Number(price),
-      currency: currency || 'ETB',
-      city: city ? city.trim() : 'Addis Ababa',
-      neighborhood: neighborhood.trim(),
-      address: address ? address.trim() : `${neighborhood}, ${city || 'Addis Ababa'}`,
-      bedrooms: Number(bedrooms) || 1,
-      bathrooms: Number(bathrooms) || 1,
-      sizeSqFt: sizeSqFt ? Number(sizeSqFt) : undefined,
-      isFurnished: Boolean(isFurnished),
-      availableFrom: availableFrom || new Date().toISOString().split('T')[0],
-      contactPreference: contactPreference || 'Platform Chat',
+      price,
+      currency: optional.currency ?? 'ETB',
+      city,
+      neighborhood,
+      address: optional.address ?? `${neighborhood}, ${city}`,
+      bedrooms,
+      bathrooms,
+      sizeSqFt: optional.sizeSqFt,
+      isFurnished: optional.isFurnished ?? false,
+      availableFrom: optional.availableFrom ?? now.split('T')[0],
+      contactPreference: optional.contactPreference ?? 'Platform Chat',
       status: 'active',
       viewsCount: 0,
       isFeatured: false,
-      amenities: Array.isArray(amenities) ? amenities : [],
-      images: formattedImages,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      amenities: optional.amenities ?? [],
+      images,
+      createdAt: now,
+      updatedAt: now
     };
 
     await db.createProperty(newProperty);
@@ -383,6 +362,7 @@ router.post('/', authenticate, requireRole(['landlord', 'admin']), async (req: A
       property: newProperty
     });
   } catch (error) {
+    if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
     console.error('Create property error:', error);
     return res.status(500).json({ error: 'Failed to create property listing.' });
   }
@@ -405,68 +385,18 @@ router.put('/:id', authenticate, async (req: AuthenticatedRequest, res: Response
       return res.status(403).json({ error: 'You do not have permission to edit this property.' });
     }
 
-    const {
-      title,
-      description,
-      propertyType,
-      price,
-      currency,
-      city,
-      neighborhood,
-      address,
-      bedrooms,
-      bathrooms,
-      sizeSqFt,
-      isFurnished,
-      availableFrom,
-      contactPreference,
-      status,
-      amenities,
-      images,
-      isFeatured
-    } = req.body;
-
+    const updates = parsePropertyFields(req.body, id);
+    const { status } = updates;
     if (req.user.role !== 'admin' && status !== undefined && status !== property.status &&
         (property.status === 'pending_approval' || status === 'pending_approval')) {
       return res.status(403).json({ error: "This listing was taken down by an administrator, so you can't change its status." });
     }
-    if (Array.isArray(images) && images.length === 0) {
-      return res.status(400).json({ error: 'Please add at least one photo of the property.' });
-    }
-
-    const updates: Partial<Property> = {};
-    if (title !== undefined) updates.title = title.trim();
-    if (description !== undefined) updates.description = description.trim();
-    if (propertyType !== undefined) updates.propertyType = propertyType;
-    if (price !== undefined) updates.price = Number(price);
-    if (currency !== undefined) updates.currency = currency;
-    if (city !== undefined) updates.city = city.trim();
-    if (neighborhood !== undefined) updates.neighborhood = neighborhood.trim();
-    if (address !== undefined) updates.address = address.trim();
-    if (bedrooms !== undefined) updates.bedrooms = Number(bedrooms);
-    if (bathrooms !== undefined) updates.bathrooms = Number(bathrooms);
-    if (sizeSqFt !== undefined) updates.sizeSqFt = Number(sizeSqFt);
-    if (isFurnished !== undefined) updates.isFurnished = Boolean(isFurnished);
-    if (availableFrom !== undefined) updates.availableFrom = availableFrom;
-    if (contactPreference !== undefined) updates.contactPreference = contactPreference;
-    if (status !== undefined) updates.status = status;
-    if (Array.isArray(amenities)) updates.amenities = amenities;
-    if (req.user.role === 'admin' && isFeatured !== undefined) updates.isFeatured = isFeatured;
-
-    if (images && Array.isArray(images)) {
-      updates.images = images.map((img: any, idx: number) => ({
-        id: img.id || `img_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 7)}`,
-        propertyId: id,
-        imageUrl: typeof img === 'string' ? img : img.imageUrl,
-        isPrimary: idx === 0 || img.isPrimary === true,
-        caption: typeof img === 'object' ? img.caption : '',
-        sortOrder: idx + 1
-      }));
-    }
+    if (req.user.role === 'admin' && req.body.isFeatured !== undefined) updates.isFeatured = Boolean(req.body.isFeatured);
 
     const updated = await db.updateProperty(id, updates);
     return res.json({ message: 'Property updated successfully', property: updated });
   } catch (error) {
+    if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
     console.error('Update property error:', error);
     return res.status(500).json({ error: 'Failed to update property.' });
   }

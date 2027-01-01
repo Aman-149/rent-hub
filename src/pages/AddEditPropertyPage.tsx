@@ -316,6 +316,7 @@ export const AddEditPropertyPage: React.FC = () => {
                   </label>
                   <input
                     type="number"
+                    min="1"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     placeholder="e.g. 45000"
@@ -390,7 +391,7 @@ export const AddEditPropertyPage: React.FC = () => {
                   </label>
                   <input
                     type="number"
-                    min="1"
+                    min="0"
                     max="10"
                     value={bedrooms}
                     onChange={(e) => setBedrooms(e.target.value)}

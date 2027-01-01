@@ -15,6 +15,7 @@ import {
   AlertCircle,
   User as UserIcon
 } from 'lucide-react';
+import { formatAmount } from '../utils/format';
 import { Property, Inquiry, InquiryStatus } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
@@ -260,7 +261,7 @@ export const LandlordDashboard: React.FC = () => {
                         <p className="text-xs text-zinc-500 mt-0.5">{property.neighborhood}, {property.city}</p>
 
                         <div className="text-sm font-extrabold text-emerald-700 mt-1">
-                          {property.price.toLocaleString()} {property.currency || 'ETB'} <span className="text-xs font-normal text-zinc-400">/ mo</span>
+                          {formatAmount(property.price)} {property.currency || 'ETB'} <span className="text-xs font-normal text-zinc-400">/ mo</span>
                         </div>
                       </div>
                     </div>
@@ -351,7 +352,7 @@ export const LandlordDashboard: React.FC = () => {
                           to={`/properties/${inq.property.id}`}
                           className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100 hover:bg-emerald-100 transition-colors"
                         >
-                          🏠 {inq.property.title} ({inq.property.price.toLocaleString()} ETB)
+                          🏠 {inq.property.title} ({formatAmount(inq.property.price)} ETB)
                         </Link>
                       )}
                     </div>

@@ -13,6 +13,7 @@ import {
   Home,
   MessageSquare
 } from 'lucide-react';
+import { formatAmount } from '../utils/format';
 import { Property } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { PropertyCard } from '../components/properties/PropertyCard';
@@ -274,7 +275,7 @@ export const HomePage: React.FC = () => {
                       {loc.name}
                     </h3>
                     <p className="text-[11px] text-zinc-300 font-medium">
-                      Avg: {loc.avgPrice.toLocaleString()} ETB
+                      Avg: {formatAmount(loc.avgPrice)} ETB
                     </p>
                   </div>
                 </Link>

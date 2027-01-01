@@ -24,6 +24,7 @@ import {
   Check,
   User as UserIcon
 } from 'lucide-react';
+import { formatAmount } from '../utils/format';
 import { AdminStats, User, Property, ReportItem, DatabaseStatusInfo } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { useToast } from '../components/common/Toast';
@@ -390,7 +391,7 @@ export const AdminDashboard: React.FC = () => {
                   {properties.filter(p => p.isFeatured).slice(0, 3).map(p => (
                     <div key={p.id} className="flex items-center justify-between p-2.5 bg-zinc-50 rounded-xl">
                       <div className="text-xs font-bold text-zinc-900 truncate max-w-xs">{p.title}</div>
-                      <span className="text-[11px] font-bold text-emerald-700">{p.price.toLocaleString()} ETB</span>
+                      <span className="text-[11px] font-bold text-emerald-700">{formatAmount(p.price)} ETB</span>
                     </div>
                   ))}
                 </div>
@@ -526,7 +527,7 @@ export const AdminDashboard: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-3 px-3 font-semibold text-zinc-700">{p.propertyType}</td>
-                      <td className="py-3 px-3 font-bold text-emerald-700">{p.price.toLocaleString()}</td>
+                      <td className="py-3 px-3 font-bold text-emerald-700">{formatAmount(p.price)}</td>
                       <td className="py-3 px-3">
                         <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase ${
                           p.status === 'active' ? 'bg-emerald-100 text-emerald-800' :
