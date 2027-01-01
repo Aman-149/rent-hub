@@ -60,7 +60,7 @@ rent-hub/
 │   │   └── media.ts               # image upload + curated preset images
 │   └── data/
 │       ├── db.json                # embedded JSON database file (fallback storage)
-│       └── uploads/                # uploaded property images served at /uploads
+│       └── uploads/                # uploaded photos in local development (PostgreSQL holds them in production)
 ├── src/
 │   ├── main.tsx                   # React root render
 │   ├── App.tsx                    # Router setup, route guards, layout shell
@@ -111,7 +111,7 @@ rent-hub/
 1. Creates an Express app.
 2. Configures **CORS** to allow `http://localhost:3000`, `http://localhost:5173`, and `process.env.FRONTEND_URL`.
 3. Parses JSON/urlencoded bodies with a **15MB limit** (to accommodate base64 image uploads).
-4. Ensures `server/data/uploads/` exists and serves it statically at `/uploads`.
+4. Serves uploaded photos at `/uploads/<name>` from PostgreSQL, or from `server/data/uploads/` when `DATABASE_URL` is not set.
 5. Exposes `GET /api/health` — returns server status plus live database diagnostics (engine type, connection status, record/table counts).
 6. Mounts all REST routers under `/api/*` (see section 4).
 7. Global error-handling middleware returns a generic 500 JSON error for unhandled exceptions.
@@ -210,7 +210,7 @@ All endpoints are prefixed with `/api`. Protected routes require an `Authorizati
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/preset-images` | public | Curated stock property photos (by category: Living Room, Bedroom, Kitchen, Bathroom, Exterior & Villa, Balcony & Views) for listings without user photos |
-| POST | `/upload` | required | Upload a base64-encoded image (JPG/PNG/WEBP only, 10MB max); saves to `server/data/uploads/` and returns a public `/uploads/...` URL |
+| POST | `/upload` | required | Upload a base64-encoded image (JPG/PNG/WEBP only, 10MB max); saves it to the active storage backend and returns a public `/uploads/...` URL |
 
 ### Health
 | Method | Path | Auth | Description |
@@ -331,7 +331,7 @@ Uses `react-router-dom` v7 with a `ProtectedRoute` wrapper that:
 |---|---|---|---|
 | `PORT` | no | `5000` | Port the Express server listens on |
 | `JWT_SECRET` | **yes** | — | Secret used to sign/verify JWTs |
-| `FRONTEND_URL` | no | `http://localhost:5173` | Allowed CORS origin for the deployed frontend |
+| `FRONTEND_URL` | in production | `http://localhost:5000` in development | Allowed CORS origin and the address used in password reset links |
 | `DATABASE_URL` | no | — | PostgreSQL connection string; if omitted, falls back to the embedded JSON file DB |
 | `ADMIN_EMAIL` | no | — | If set together with `ADMIN_PASSWORD`, an admin account is created automatically on startup (idempotent) |
 | `ADMIN_PASSWORD` | no | — | Password for the env-bootstrapped admin account (hashed with bcryptjs) |
@@ -348,9 +348,10 @@ Uses `react-router-dom` v7 with a `ProtectedRoute` wrapper that:
 | `npm start` | `node dist/server.cjs` | Run the production build |
 | `npm run clean` | `rm -rf dist server.js` | Remove build artifacts |
 | `npm run lint` | `tsc --noEmit` | Type-check the entire project without emitting output |
+| `npm test` | `tsx --test tests/*.test.ts` | Run the API tests against a temporary server |
 | `npm run create-admin` | `tsx scripts/create-admin.ts` | Interactively (or via `--email=`/`--password=`/`--name=` flags) create an admin account against whichever storage backend is active |
 
-Dev server runs the app at `http://localhost:5173` (or wherever Vite serves it) with the API on the configured `PORT`.
+The dev server runs the app and the API together at `http://localhost:5000` (or the configured `PORT`).
 
 ---
 
@@ -378,7 +379,7 @@ The embedded JSON seed data ([getInitialSeedData](server/db/database.ts)) still 
 5. **Reporting & moderation** → any user can report a listing; admins review reports and can take action (edit/delete the property, dismiss, etc.) from the Admin Dashboard.
 6. **Notifications** → key events (new inquiry, message, status change) generate notifications surfaced in the UI navbar/dashboard.
 7. **Admin oversight** → admins can suspend/reactivate users, force-change or delete any property, inspect live DB status, and export/import/seed the database directly from the console — useful for demos and support.
-8. **Media handling** → landlords either pick from curated preset stock photos (by room category) or upload their own images (validated MIME type + 10MB size cap), stored under `server/data/uploads/` and served statically at `/uploads/<file>`.
+8. **Media handling** → landlords either pick from curated preset stock photos (by room category) or upload their own images (validated MIME type + 10MB size cap), shrunk in the browser, stored in PostgreSQL (or `server/data/uploads/` in local development) and served at `/uploads/<file>`.
 
 ---
 
@@ -387,6 +388,6 @@ The embedded JSON seed data ([getInitialSeedData](server/db/database.ts)) still 
 - The server intentionally supports **two database backends** (Postgres or embedded JSON file) behind one interface, so the app runs with zero external dependencies out of the box, but scales to Postgres in production via `DATABASE_URL`.
 - CORS is locked to an explicit allow-list (`localhost:3000`, `localhost:5173`, `FRONTEND_URL`) rather than a wildcard.
 - Image uploads are base64-encoded in the JSON request body (not multipart/form-data), validated by regex against the `data:<mime>;base64,<data>` format, restricted to JPG/PNG/WEBP, and capped at 10MB.
-- Suspended users are rejected at the authentication middleware layer, not just hidden in the UI.
+- Suspended users are rejected at the authentication middleware layer, and their listings are hidden from everyone but admins.
 - `optionalAuth` is used on public endpoints (property list/detail) so anonymous users can browse while logged-in users additionally see personalized data like `isFavorite`.
 - In production, the same Express process serves the compiled API and the static SPA build with a catch-all route for client-side routing (`app.get('*', ...)`).

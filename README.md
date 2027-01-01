@@ -27,15 +27,34 @@ npm install
 npm run dev
 ```
 
-The app runs at `http://localhost:5173` with the API server on port 3000.
+Before the first run, copy `.env.example` to `.env` and set `JWT_SECRET`. The app and its API both run at `http://localhost:5000` (change it with `PORT`).
+
+## Tests
+
+```bash
+npm run lint   # type-check
+npm test       # API tests
+```
+
+Tests start the real server in a temporary folder, so they never touch your data. To run them against PostgreSQL, set `TEST_DATABASE_URL` to an **empty throwaway** database.
 
 ## Environment Variables
 
 - `JWT_SECRET` — secret used to sign authentication tokens (required)
-- `PORT` — port for the API server (default: 3000)
-- `FRONTEND_URL` — deployed frontend origin, used for CORS
-- `DATABASE_URL` — PostgreSQL connection string (set this in production). If unset, data goes to a local JSON file instead. If set but the database is unreachable, the server refuses to start
+- `PORT` — port for the API server (default: 5000)
+- `FRONTEND_URL` — address of the site, used for CORS and password reset links
+- `VITE_API_BASE_URL` — API address ending in `/api`; needed at build time when the frontend is hosted separately (e.g. on Vercel)
+- `BREVO_API_KEY` / `EMAIL_FROM` — send password reset emails; required for resets in production
+- `OPENAI_API_KEY` — enables the AI chat assistant
+- `DATABASE_URL` — PostgreSQL connection string (**required in production**). It holds all data, including uploaded photos. If unset, both go to local files, which hosts such as Render usually wipe on every deploy. If set but the database is unreachable, the server refuses to start
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — optional; if both are set, an admin account is created automatically on startup (see below)
+
+## Deploying
+
+1. Create a PostgreSQL database and set `DATABASE_URL`, `JWT_SECRET` and `FRONTEND_URL` on the API host (Render), then deploy. Open `/api/health` and check that it says `"isPostgres": true`.
+2. Set `VITE_API_BASE_URL` on the frontend host (Vercel) and redeploy; it is read only at build time.
+
+Backups exported from the admin console do not contain photo files. Use `pg_dump` for a complete backup.
 
 ## Accounts
 
