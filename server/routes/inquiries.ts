@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { db } from '../db/database';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { listingVisibility } from '../utils/visibility';
 
 const router = Router();
 
@@ -69,7 +70,7 @@ router.post('/', authenticate, async (req: AuthenticatedRequest, res: Response) 
     }
 
     const property = await db.getPropertyById(propertyId);
-    if (!property || property.status === 'pending_approval') {
+    if (!property || property.status === 'pending_approval' || !(await listingVisibility(req.user))(property)) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 

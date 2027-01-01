@@ -4,22 +4,19 @@ import { db, User } from '../db/database';
 import { generateToken, generateResetToken, readResetTokenUserId, verifyResetToken } from '../utils/jwt';
 import { isEmailConfigured, sendEmail } from '../utils/email';
 import { isValidEmail } from '../utils/validation';
+import { RateLimiter } from '../utils/rateLimit';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
 
 const router = Router();
 
-// In-memory sliding window, so the reset form cannot be used to flood an inbox.
-const RESET_WINDOW_MS = 15 * 60_000;
-const resetRequests = new Map<string, number[]>();
-
-function tooManyResetRequests(key: string, limit: number): boolean {
-  const now = Date.now();
-  const recent = (resetRequests.get(key) || []).filter(t => now - t < RESET_WINDOW_MS);
-  const limited = recent.length >= limit;
-  if (!limited) recent.push(now);
-  resetRequests.set(key, recent);
-  return limited;
-}
+const WINDOW_MS = 15 * 60_000;
+// So the reset form cannot be used to flood an inbox.
+const resetsPerEmail = new RateLimiter(3, WINDOW_MS);
+const resetsPerIp = new RateLimiter(10, WINDOW_MS);
+// So passwords cannot be guessed. Counting per address and email together keeps
+// a stranger from locking the real owner out. Successful logins are not counted.
+const loginsPerAccount = new RateLimiter(10, WINDOW_MS);
+const loginsPerIp = new RateLimiter(100, WINDOW_MS);
 
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
@@ -114,6 +111,13 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Email and password must be text.' });
     }
 
+    // Counted before the password check, so parallel guesses cannot slip past.
+    const ip = String(req.ip);
+    const accountKey = `${ip}|${email.trim().toLowerCase()}`;
+    if (!loginsPerAccount.allow(accountKey) || !loginsPerIp.allow(ip)) {
+      return res.status(429).json({ error: 'Too many failed sign-in attempts. Please wait 15 minutes, or reset your password.' });
+    }
+
     const user = await db.getUserByEmail(email);
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password.' });
@@ -127,6 +131,9 @@ router.post('/login', async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
+
+    loginsPerAccount.reset(accountKey);
+    loginsPerIp.undo(ip);
 
     const token = generateToken({
       id: user.id,
@@ -229,7 +236,7 @@ router.post('/forgot-password', async (req, res, next) => {
     }
 
     const address = email.trim().toLowerCase();
-    if (tooManyResetRequests(`email:${address}`, 3) || tooManyResetRequests(`ip:${req.ip}`, 10)) {
+    if (!resetsPerEmail.allow(address) || !resetsPerIp.allow(String(req.ip))) {
       return res.status(429).json({ error: 'Too many reset requests. Please wait 15 minutes and try again.' });
     }
 

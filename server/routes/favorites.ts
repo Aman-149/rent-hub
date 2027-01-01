@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { db } from '../db/database';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { listingVisibility } from '../utils/visibility';
 
 const router = Router();
 
@@ -10,9 +11,10 @@ router.get('/', authenticate, async (req: AuthenticatedRequest, res: Response) =
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
     const favorites = await db.getFavorites(req.user.id);
+    const canView = await listingVisibility(req.user);
     const properties = (await Promise.all(favorites.map(async fav => {
       const prop = await db.getPropertyById(fav.propertyId);
-      if (!prop || (prop.status === 'pending_approval' && prop.landlordId !== req.user!.id && req.user!.role !== 'admin')) return null;
+      if (!prop || !canView(prop)) return null;
       const landlord = await db.getUserById(prop.landlordId);
       return {
         ...prop,
@@ -51,7 +53,7 @@ router.post('/:propertyId', authenticate, async (req: AuthenticatedRequest, res:
     if (isFav) {
       await db.removeFavorite(req.user.id, propertyId);
       return res.json({ isFavorite: false, message: 'Removed from favorites' });
-    } else if (property.status === 'pending_approval') {
+    } else if (!(await listingVisibility(req.user))(property)) {
       return res.status(404).json({ error: 'Property not found.' });
     } else {
       await db.addFavorite(req.user.id, propertyId);

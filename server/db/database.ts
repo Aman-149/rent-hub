@@ -221,8 +221,8 @@ class Database {
   }
 
   // Users
-  public async getUsers() {
-    return this.store.find('users');
+  public async getUsers(where?: Partial<User>) {
+    return this.store.find('users', where);
   }
 
   public async getUserById(id: string) {

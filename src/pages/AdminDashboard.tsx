@@ -75,7 +75,7 @@ export const AdminDashboard: React.FC = () => {
   const handleToggleUserStatus = async (userId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'active' ? 'suspended' : 'active';
     const name = users.find(u => u.id === userId)?.name || 'this user';
-    if (nextStatus === 'suspended' && !window.confirm(`Suspend ${name}? They will be signed out and unable to log in until you activate them again.`)) return;
+    if (nextStatus === 'suspended' && !window.confirm(`Suspend ${name}? They will be signed out and unable to log in, and any listings they have will be hidden, until you activate them again.`)) return;
     try {
       await api.updateUserStatus(userId, nextStatus);
       showToast(`User status updated to ${nextStatus.toUpperCase()}`, 'success');

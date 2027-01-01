@@ -1,14 +1,10 @@
 import { Router, Response, NextFunction } from 'express';
-import { db, Property, User } from '../db/database';
+import { db, Property } from '../db/database';
 import { authenticate, optionalAuth, requireRole, AuthenticatedRequest } from '../middleware/auth';
 import { parsePropertyFields, ValidationError } from '../utils/validation';
+import { listingVisibility } from '../utils/visibility';
 
 const router = Router();
-
-// "pending_approval" means an administrator took the listing down after a report.
-// Only its owner and admins may still see it.
-const canView = (property: Property, user?: User) =>
-  property.status !== 'pending_approval' || user?.role === 'admin' || user?.id === property.landlordId;
 
 // Inquiry states that show the renter really dealt with the landlord about this home.
 const REVIEW_STATUSES = ['viewing_scheduled', 'approved'];
@@ -45,7 +41,7 @@ router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) =
       limit = '12'
     } = req.query;
 
-    let properties = (await db.getProperties()).filter(p => canView(p, req.user));
+    let properties = (await db.getProperties()).filter(await listingVisibility(req.user));
 
     // Filter by status (public view only shows 'active' or 'rented' unless specifically requested by admin/landlord)
     if (status) {
@@ -195,7 +191,7 @@ router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) =
 // GET /api/properties/locations
 router.get('/locations', async (_req, res, next) => {
  try {
-  const properties = (await db.getProperties()).filter(p => p.status !== 'pending_approval');
+  const properties = (await db.getProperties()).filter(await listingVisibility());
   const locationMap: Record<string, { count: number; avgPrice: number; sampleImage: string }> = {};
 
   properties.forEach(p => {
@@ -249,8 +245,9 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
   try {
     const { id } = req.params;
     const property = await db.getPropertyById(id);
+    const canView = await listingVisibility(req.user);
 
-    if (!property || !canView(property, req.user)) {
+    if (!property || !canView(property)) {
       return res.status(404).json({ error: 'Property listing not found.' });
     }
 
@@ -264,7 +261,7 @@ router.get('/:id', optionalAuth, async (req: AuthenticatedRequest, res: Response
 
     // Find similar properties in same neighborhood or type
     const similar = await Promise.all((await db.getProperties())
-      .filter(p => p.id !== id && (p.status === 'active' || p.status === 'rented') && (p.neighborhood === property.neighborhood || p.propertyType === property.propertyType))
+      .filter(p => p.id !== id && canView(p) && (p.status === 'active' || p.status === 'rented') && (p.neighborhood === property.neighborhood || p.propertyType === property.propertyType))
       .slice(0, 3)
       .map(async p => ({
         ...p,
@@ -462,7 +459,7 @@ router.get('/:id/reviews', optionalAuth, async (req: AuthenticatedRequest, res: 
   try {
     const { id } = req.params;
     const property = await db.getPropertyById(id);
-    if (!property || !canView(property, req.user)) {
+    if (!property || !(await listingVisibility(req.user))(property)) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 
@@ -495,7 +492,7 @@ router.post('/:id/reviews', authenticate, async (req: AuthenticatedRequest, res:
     const { rating, comment } = req.body;
 
     const property = await db.getPropertyById(id);
-    if (!property || !canView(property, req.user)) {
+    if (!property || !(await listingVisibility(req.user))(property)) {
       return res.status(404).json({ error: 'Property not found.' });
     }
 

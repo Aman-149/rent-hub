@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { db } from '../db/database';
 import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { listingVisibility } from '../utils/visibility';
 
 const router = Router();
 
@@ -80,6 +81,12 @@ router.post('/start', authenticate, async (req: AuthenticatedRequest, res: Respo
       const inquiries = await db.getInquiries({ landlordId, renterId });
       if (!inquiries.some(i => !propertyId || i.propertyId === propertyId)) {
         return res.status(403).json({ error: 'You can only message renters who have sent you an inquiry.' });
+      }
+    } else {
+      // Everyone else may only contact a landlord about one of their listings.
+      const property = typeof propertyId === 'string' ? await db.getPropertyById(propertyId) : undefined;
+      if (!property || property.landlordId !== landlordId || !(await listingVisibility(req.user))(property)) {
+        return res.status(403).json({ error: 'You can only message a landlord about one of their listings.' });
       }
     }
 
