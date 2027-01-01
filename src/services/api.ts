@@ -132,10 +132,10 @@ export const api = {
 
   // Media
   getPresetImages: () => apiRequest('/media/preset-images'),
-  uploadImage: (imageBase64: string, filename?: string) =>
+  uploadImage: (imageBase64: string) =>
     apiRequest('/media/upload', {
       method: 'POST',
-      body: JSON.stringify({ imageBase64, filename })
+      body: JSON.stringify({ imageBase64 })
     }),
 
   // Reviews

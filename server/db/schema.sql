@@ -152,6 +152,15 @@ CREATE TABLE IF NOT EXISTS reviews (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Uploaded photos, served at /uploads/<name>. Kept here because the disk of a
+-- hosted server is usually wiped on every deploy.
+CREATE TABLE IF NOT EXISTS uploads (
+    name VARCHAR(100) PRIMARY KEY,
+    mime_type VARCHAR(50) NOT NULL,
+    data BYTEA NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Upgrades for databases created by an earlier version of this file.
 -- CREATE TABLE IF NOT EXISTS leaves existing tables unchanged.
 ALTER TABLE users ALTER COLUMN name TYPE TEXT, ALTER COLUMN phone TYPE TEXT, ALTER COLUMN avatar TYPE TEXT;

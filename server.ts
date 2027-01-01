@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
-import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 
 import authRoutes from './server/routes/auth';
@@ -16,7 +15,7 @@ import statsRoutes from './server/routes/stats';
 import notificationsRoutes from './server/routes/notifications';
 import mediaRoutes from './server/routes/media';
 import chatRoutes from './server/routes/chat';
-import { db } from './server/db/database';
+import { db, UPLOAD_NAME } from './server/db/database';
 
 async function startServer() {
   await db.init();
@@ -52,12 +51,21 @@ async function startServer() {
   app.use(express.json({ limit: '15mb' }));
   app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
-  // Static uploads directory
-  const uploadsDir = path.join(process.cwd(), 'server', 'data', 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
-  app.use('/uploads', express.static(uploadsDir));
+  // Uploaded photos. A name is never reused, so browsers may keep them for good.
+  app.get('/uploads/:name', async (req, res, next) => {
+    try {
+      const upload = UPLOAD_NAME.test(req.params.name) ? await db.getUpload(req.params.name) : null;
+      if (!upload) return next();
+      res.set({
+        'Content-Type': upload.mimeType,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'public, max-age=31536000, immutable'
+      });
+      return res.send(upload.data);
+    } catch (error) {
+      return next(error);
+    }
+  });
   app.use('/uploads', (_req, res) => {
     res.status(404).json({ error: 'Image not found.' });
   });

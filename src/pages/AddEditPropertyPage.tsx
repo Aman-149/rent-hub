@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Property, PropertyType } from '../types';
 import { api, mediaUrl } from '../services/api';
+import { preparePhoto } from '../utils/photo';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 
@@ -142,14 +143,7 @@ export const AddEditPropertyPage: React.FC = () => {
         continue;
       }
       try {
-        const base64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-
-        const res = await api.uploadImage(base64, file.name);
+        const res = await api.uploadImage(await preparePhoto(file));
         if (res.url) {
           setImages(prev => [...prev, res.url]);
           successCount++;

@@ -1,14 +1,12 @@
 import { Router, Request, Response } from 'express';
-import fs from 'fs';
-import path from 'path';
-import { authenticate } from '../middleware/auth';
+import { db } from '../db/database';
+import { authenticate, AuthenticatedRequest } from '../middleware/auth';
+import { RateLimiter } from '../utils/rateLimit';
 
 const router = Router();
 
-const UPLOADS_DIR = path.join(process.cwd(), 'server', 'data', 'uploads');
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
+// Photos take up database space, so one account cannot upload without end.
+const uploadsPerUser = new RateLimiter(100, 60 * 60_000);
 
 // Preset images for property listings
 export const PRESET_PROPERTY_IMAGES = [
@@ -70,9 +68,9 @@ router.get('/preset-images', (_req: Request, res: Response) => {
 });
 
 // POST /api/media/upload
-router.post('/upload', authenticate, (req: Request, res: Response) => {
+router.post('/upload', authenticate, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { imageBase64, filename } = req.body;
+    const { imageBase64 } = req.body;
 
     if (!imageBase64) {
       return res.status(400).json({ error: 'No image data provided.' });
@@ -101,9 +99,10 @@ router.post('/upload', authenticate, (req: Request, res: Response) => {
     }
 
     const safeName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
-    const filePath = path.join(UPLOADS_DIR, safeName);
-
-    fs.writeFileSync(filePath, buffer);
+    if (!uploadsPerUser.allow(req.user!.id)) {
+      return res.status(429).json({ error: 'You have uploaded a lot of photos. Please try again in an hour.' });
+    }
+    await db.saveUpload(safeName, { mimeType: match[1], data: buffer });
 
     const publicUrl = `/uploads/${safeName}`;
 

@@ -7,3 +7,5 @@ coverage/
 .env*
 !.env.example
 server/data/db.json
+server/data/uploads/*
+!server/data/uploads/.gitkeep

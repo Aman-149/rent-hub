@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
-import { getEmptyDatabase, JsonStore, Store } from './store';
+import { getEmptyDatabase, JsonStore, readUploadFile, Store, Upload } from './store';
 import { PostgresStore } from './postgresStore';
 
 export interface User {
@@ -147,7 +147,11 @@ export interface DatabaseData {
 }
 
 const DB_FILE_PATH = path.join(process.cwd(), 'server', 'data', 'db.json');
+const UPLOADS_DIR = path.join(process.cwd(), 'server', 'data', 'uploads');
 const SCHEMA_PATH = path.join(process.cwd(), 'server', 'db', 'schema.sql');
+
+/** Names given to uploads by the server. Anything else is never looked up. */
+export const UPLOAD_NAME = /^[\w-]+\.(jpg|png|webp)$/;
 
 const newId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
@@ -207,7 +211,7 @@ class Database {
       this.isPostgres = true;
       console.log('[RentHub Database] Connected to PostgreSQL; schema verified.');
     } else {
-      this.backend = new JsonStore(DB_FILE_PATH);
+      this.backend = new JsonStore(DB_FILE_PATH, UPLOADS_DIR);
       console.log('[RentHub Database] Running on Embedded Persistent Storage (server/data/db.json).');
     }
     // Earlier versions saved this invented number for accounts without a phone.
@@ -258,12 +262,14 @@ class Database {
   }
 
   public async updateProperty(id: string, updates: Partial<Property>) {
+    const before = updates.images ? await this.getPropertyById(id) : undefined;
     const [property] = await this.store.update('properties', { id }, { ...updates, updatedAt: new Date().toISOString() });
+    if (before) await this.removeUnusedUploads(before.images);
     return property ?? null;
   }
 
   public async deleteProperty(id: string) {
-    return this.store.transaction(async tx => {
+    const deleted = await this.store.transaction(async tx => {
       const [property] = await tx.find('properties', { id });
       if (!property) return null;
       // Mirrors the foreign key rules in schema.sql for the JSON backend.
@@ -275,6 +281,37 @@ class Database {
       await tx.remove('properties', { id });
       return property;
     });
+    if (deleted) await this.removeUnusedUploads(deleted.images);
+    return deleted;
+  }
+
+  // Uploaded photos
+  public async saveUpload(name: string, upload: Upload) {
+    await this.store.saveUpload(name, upload);
+  }
+
+  public async getUpload(name: string) {
+    // The file fallback covers photos uploaded before they were kept in PostgreSQL.
+    return (await this.store.readUpload(name)) ?? readUploadFile(UPLOADS_DIR, name);
+  }
+
+  /** Deletes the uploads behind `images` unless a listing or profile still shows them. */
+  private async removeUnusedUploads(images: PropertyImage[]) {
+    try {
+      const urls = images.map(i => i.imageUrl).filter(url => url.startsWith('/uploads/'));
+      if (!urls.length) return;
+      const inUse = new Set([
+        ...(await this.getProperties()).flatMap(p => p.images.map(i => i.imageUrl)),
+        ...(await this.getUsers()).map(u => u.avatar)
+      ]);
+      for (const url of urls) {
+        const name = url.slice('/uploads/'.length);
+        if (!inUse.has(url) && UPLOAD_NAME.test(name)) await this.store.removeUpload(name);
+      }
+    } catch (error) {
+      // The listing itself was saved; a leftover photo is harmless.
+      console.error('Could not remove unused photos:', error);
+    }
   }
 
   public async incrementPropertyViews(id: string) {

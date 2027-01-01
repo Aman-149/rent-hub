@@ -1,6 +1,6 @@
 import { Pool, PoolClient, types } from 'pg';
 import type { DatabaseData, Property } from './database';
-import { CollectionName, getEmptyDatabase, NEWEST_FIRST, Row, Store } from './store';
+import { CollectionName, getEmptyDatabase, NEWEST_FIRST, Row, Store, Upload } from './store';
 
 // NUMERIC columns (price, bedrooms, ...) arrive as strings by default.
 types.setTypeParser(types.builtins.NUMERIC, Number);
@@ -219,6 +219,19 @@ export class PostgresStore implements Store {
         }
       }
     });
+  }
+
+  async saveUpload(name: string, upload: Upload) {
+    await this.query('INSERT INTO uploads (name, mime_type, data) VALUES ($1, $2, $3)', [name, upload.mimeType, upload.data]);
+  }
+
+  async readUpload(name: string): Promise<Upload | null> {
+    const { rows } = await this.query('SELECT mime_type, data FROM uploads WHERE name = $1', [name]);
+    return rows[0] ? { mimeType: rows[0].mime_type, data: rows[0].data } : null;
+  }
+
+  async removeUpload(name: string) {
+    await this.query('DELETE FROM uploads WHERE name = $1', [name]);
   }
 
   async transaction<T>(fn: (store: Store) => Promise<T>, lockKey?: string): Promise<T> {

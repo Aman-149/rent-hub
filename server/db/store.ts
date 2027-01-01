@@ -5,6 +5,13 @@ import type { DatabaseData } from './database';
 export type CollectionName = keyof DatabaseData;
 export type Row<K extends CollectionName> = DatabaseData[K][number];
 
+export interface Upload {
+  mimeType: string;
+  data: Buffer;
+}
+
+const MIME_BY_EXTENSION: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+
 /**
  * Minimal storage contract shared by the PostgreSQL and JSON file backends.
  * `where` clauses are equality matches joined with AND; an `undefined` value
@@ -20,6 +27,9 @@ export interface Store {
   counts(): Promise<Record<CollectionName | 'propertyImages', number>>;
   sizeBytes(): Promise<number>;
   replaceAll(data: DatabaseData): Promise<void>;
+  saveUpload(name: string, upload: Upload): Promise<void>;
+  readUpload(name: string): Promise<Upload | null>;
+  removeUpload(name: string): Promise<void>;
   /** Runs `fn` atomically (PostgreSQL). `lockKey` serializes callers sharing it. */
   transaction<T>(fn: (store: Store) => Promise<T>, lockKey?: string): Promise<T>;
   close(): Promise<void>;
@@ -60,11 +70,17 @@ function defined<T extends object>(changes: T): Partial<T> {
   return Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
+export function readUploadFile(dir: string, name: string): Upload | null {
+  const file = path.join(dir, name);
+  const mimeType = MIME_BY_EXTENSION[path.extname(name)];
+  return mimeType && fs.existsSync(file) ? { mimeType, data: fs.readFileSync(file) } : null;
+}
+
 /** Local development backend: the whole database in one JSON file. */
 export class JsonStore implements Store {
   private data: DatabaseData;
 
-  constructor(private readonly filePath: string) {
+  constructor(private readonly filePath: string, private readonly uploadsDir: string) {
     this.data = this.load();
   }
 
@@ -148,6 +164,19 @@ export class JsonStore implements Store {
   async replaceAll(data: DatabaseData) {
     this.data = structuredClone(data);
     this.persist();
+  }
+
+  async saveUpload(name: string, upload: Upload) {
+    fs.mkdirSync(this.uploadsDir, { recursive: true });
+    fs.writeFileSync(path.join(this.uploadsDir, name), upload.data);
+  }
+
+  async readUpload(name: string) {
+    return readUploadFile(this.uploadsDir, name);
+  }
+
+  async removeUpload(name: string) {
+    fs.rmSync(path.join(this.uploadsDir, name), { force: true });
   }
 
   async transaction<T>(fn: (store: Store) => Promise<T>) {
