@@ -79,7 +79,7 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <div className="flex flex-col min-h-screen font-sans antialiased text-zinc-900 bg-white selection:bg-emerald-500 selection:text-white">
+          <div className="flex flex-col min-h-screen font-sans antialiased text-zinc-900 bg-page selection:bg-emerald-500 selection:text-white">
             <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-600 focus:text-white focus:rounded-xl">
               Skip to content
             </a>

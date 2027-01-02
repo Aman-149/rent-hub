@@ -78,7 +78,7 @@ export const ChatWidget: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-emerald-600 text-white shrink-0">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#fff]/20 flex items-center justify-center">
                 <Bot size={18} />
               </div>
               <div>
@@ -88,7 +88,7 @@ export const ChatWidget: React.FC = () => {
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="w-7 h-7 rounded-full hover:bg-white/20 flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-full hover:bg-[#fff]/20 flex items-center justify-center transition-colors"
               aria-label="Close chat"
             >
               <X size={16} />

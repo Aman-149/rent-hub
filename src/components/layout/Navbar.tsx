@@ -21,6 +21,7 @@ import { useAuth } from '../../store/authContext';
 import { api } from '../../services/api';
 import { NotificationItem } from '../../types';
 import { useToast } from '../common/Toast';
+import { ThemeMenu, ThemeOptions } from '../common/ThemeSwitcher';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -205,6 +206,8 @@ export const Navbar: React.FC = () => {
                 <span>Post Property</span>
               </Link>
             )}
+
+            <ThemeMenu />
 
             {/* Notifications */}
             {isAuthenticated && (
@@ -506,6 +509,9 @@ export const Navbar: React.FC = () => {
                 </Link>
               </div>
             )}
+          </div>
+          <div className="pt-3 border-t border-zinc-200">
+            <ThemeOptions />
           </div>
         </div>
       )}

@@ -92,7 +92,7 @@ export const HomePage: React.FC = () => {
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
               Find a place you'll <span className="text-emerald-400 underline decoration-emerald-500/40">love to live</span>.
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-zinc-300 max-w-2xl mx-auto leading-relaxed">
+            <p className="always-dark mt-4 text-base sm:text-lg text-zinc-300 max-w-2xl mx-auto leading-relaxed">
               Explore apartments, villas, studios, and condominiums across Bole, Kazanchis, CMC, and Old Airport. Message landlords directly and compare monthly rent.
             </p>
           </div>
@@ -268,7 +268,7 @@ export const HomePage: React.FC = () => {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-zinc-950/30 to-transparent" />
-                  <div className="absolute bottom-3 left-3 right-3 text-white">
+                  <div className="always-dark absolute bottom-3 left-3 right-3 text-white">
                     <div className="flex items-center gap-1 text-xs text-emerald-300 font-semibold mb-0.5">
                       <MapPin className="w-3 h-3" />
                       <span>{loc.count} {loc.count === 1 ? 'Listing' : 'Listings'}</span>
@@ -466,7 +466,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Call To Action Banner */}
-      <section className="py-20 bg-gradient-to-tr from-zinc-900 via-zinc-900 to-emerald-950 text-white text-center">
+      <section className="always-dark py-20 bg-gradient-to-tr from-zinc-900 via-zinc-900 to-emerald-950 text-white text-center">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             Ready to find or list your next property?

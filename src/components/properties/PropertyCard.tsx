@@ -117,7 +117,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, layout = '
                   setActiveImgIndex(idx);
                 }}
                 className={`w-1.5 h-1.5 rounded-full transition-all ${
-                  activeImgIndex === idx ? 'w-4 bg-white' : 'bg-white/50 hover:bg-white/80'
+                  activeImgIndex === idx ? 'w-4 bg-[#fff]' : 'bg-[#fff]/50 hover:bg-[#fff]/80'
                 }`}
                 aria-label={`View photo ${idx + 1}`}
               />

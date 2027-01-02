@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Smallest text in the app: 13px instead of Tailwind's 12px. */
   --text-xs: 0.8125rem;
@@ -8,7 +10,171 @@
   --color-sky-600: #0076bd;
 }
 
+/*
+ * Dark mode. Backgrounds, text and borders each get their own set of colors, so
+ * `.dark` can change what e.g. `bg-white` and `text-zinc-900` look like without
+ * touching the pages. Put `always-dark` on areas that are dark in both modes.
+ */
+@theme {
+  --color-page: #ffffff;
+  --background-color-white: var(--color-white);
+  --background-color-zinc-50: var(--color-zinc-50);
+  --background-color-zinc-100: var(--color-zinc-100);
+  --background-color-zinc-200: var(--color-zinc-200);
+  --background-color-zinc-300: var(--color-zinc-300);
+  --background-color-zinc-400: var(--color-zinc-400);
+  --background-color-zinc-700: var(--color-zinc-700);
+  --background-color-zinc-800: var(--color-zinc-800);
+  --background-color-zinc-900: var(--color-zinc-900);
+  --background-color-emerald-50: var(--color-emerald-50);
+  --background-color-emerald-100: var(--color-emerald-100);
+  --background-color-rose-50: var(--color-rose-50);
+  --background-color-rose-100: var(--color-rose-100);
+  --background-color-red-50: var(--color-red-50);
+  --background-color-amber-50: var(--color-amber-50);
+  --background-color-amber-100: var(--color-amber-100);
+  --background-color-sky-50: var(--color-sky-50);
+  --background-color-sky-100: var(--color-sky-100);
+  --background-color-purple-50: var(--color-purple-50);
+  --background-color-purple-100: var(--color-purple-100);
+  --background-color-indigo-100: var(--color-indigo-100);
+  --text-color-zinc-900: var(--color-zinc-900);
+  --text-color-zinc-800: var(--color-zinc-800);
+  --text-color-zinc-700: var(--color-zinc-700);
+  --text-color-zinc-600: var(--color-zinc-600);
+  --text-color-zinc-500: var(--color-zinc-500);
+  --text-color-zinc-400: var(--color-zinc-400);
+  --text-color-zinc-300: var(--color-zinc-300);
+  --text-color-zinc-200: var(--color-zinc-200);
+  --text-color-emerald-600: var(--color-emerald-600);
+  --text-color-emerald-700: var(--color-emerald-700);
+  --text-color-emerald-800: var(--color-emerald-800);
+  --text-color-emerald-900: var(--color-emerald-900);
+  --text-color-emerald-950: var(--color-emerald-950);
+  --text-color-rose-500: var(--color-rose-500);
+  --text-color-rose-600: var(--color-rose-600);
+  --text-color-rose-700: var(--color-rose-700);
+  --text-color-rose-800: var(--color-rose-800);
+  --text-color-rose-900: var(--color-rose-900);
+  --text-color-red-600: var(--color-red-600);
+  --text-color-amber-600: var(--color-amber-600);
+  --text-color-amber-800: var(--color-amber-800);
+  --text-color-amber-900: var(--color-amber-900);
+  --text-color-sky-600: var(--color-sky-600);
+  --text-color-sky-700: var(--color-sky-700);
+  --text-color-sky-800: var(--color-sky-800);
+  --text-color-purple-600: var(--color-purple-600);
+  --text-color-purple-700: var(--color-purple-700);
+  --text-color-purple-800: var(--color-purple-800);
+  --text-color-indigo-600: var(--color-indigo-600);
+  --text-color-indigo-800: var(--color-indigo-800);
+  --border-color-zinc-100: var(--color-zinc-100);
+  --border-color-zinc-200: var(--color-zinc-200);
+  --border-color-zinc-300: var(--color-zinc-300);
+  --border-color-zinc-900: var(--color-zinc-900);
+  --border-color-emerald-100: var(--color-emerald-100);
+  --border-color-emerald-200: var(--color-emerald-200);
+  --border-color-emerald-300: var(--color-emerald-300);
+  --border-color-emerald-600: var(--color-emerald-600);
+  --border-color-rose-100: var(--color-rose-100);
+  --border-color-rose-200: var(--color-rose-200);
+  --border-color-red-200: var(--color-red-200);
+  --border-color-amber-300: var(--color-amber-300);
+  --border-color-sky-200: var(--color-sky-200);
+  --border-color-purple-200: var(--color-purple-200);
+  --border-color-purple-600: var(--color-purple-600);
+  --ring-color-white: var(--color-white);
+  --ring-color-zinc-200: var(--color-zinc-200);
+  --ring-color-emerald-100: var(--color-emerald-100);
+  --ring-color-emerald-600: var(--color-emerald-600);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-page: #0b0b0d;
+  --background-color-white: #18181b;
+  --background-color-zinc-50: #101012;
+  --background-color-zinc-100: #27272a;
+  --background-color-zinc-200: #3a3a40;
+  --background-color-zinc-300: #52525b;
+  --background-color-zinc-400: #71717a;
+  --background-color-zinc-700: #52525b;
+  --background-color-zinc-800: #52525b;
+  --background-color-zinc-900: #3f3f46;
+  --background-color-emerald-50: #06281d;
+  --background-color-emerald-100: #0a3d2c;
+  --background-color-rose-50: #2d0f17;
+  --background-color-rose-100: #4a1524;
+  --background-color-red-50: #2d0f17;
+  --background-color-amber-50: #2a1d05;
+  --background-color-amber-100: #42300a;
+  --background-color-sky-50: #082131;
+  --background-color-sky-100: #0c344d;
+  --background-color-purple-50: #231433;
+  --background-color-purple-100: #3a1f57;
+  --background-color-indigo-100: #272a5c;
+  --text-color-zinc-900: #fafafa;
+  --text-color-zinc-800: #e4e4e7;
+  --text-color-zinc-700: #d4d4d8;
+  --text-color-zinc-600: #b4b4bd;
+  --text-color-zinc-500: #a1a1aa;
+  --text-color-zinc-400: #a1a1aa;
+  --text-color-zinc-300: #52525b;
+  --text-color-zinc-200: #3f3f46;
+  --text-color-emerald-600: #34d399;
+  --text-color-emerald-700: #34d399;
+  --text-color-emerald-800: #6ee7b7;
+  --text-color-emerald-900: #a7f3d0;
+  --text-color-emerald-950: #d1fae5;
+  --text-color-rose-500: #fb7185;
+  --text-color-rose-600: #fb7185;
+  --text-color-rose-700: #fda4af;
+  --text-color-rose-800: #fecdd3;
+  --text-color-rose-900: #fecdd3;
+  --text-color-red-600: #fb7185;
+  --text-color-amber-600: #fbbf24;
+  --text-color-amber-800: #fcd34d;
+  --text-color-amber-900: #fde68a;
+  --text-color-sky-600: #38bdf8;
+  --text-color-sky-700: #7dd3fc;
+  --text-color-sky-800: #7dd3fc;
+  --text-color-purple-600: #c084fc;
+  --text-color-purple-700: #d8b4fe;
+  --text-color-purple-800: #e9d5ff;
+  --text-color-indigo-600: #a5b4fc;
+  --text-color-indigo-800: #c7d2fe;
+  --border-color-zinc-100: #27272a;
+  --border-color-zinc-200: #35353b;
+  --border-color-zinc-300: #52525b;
+  --border-color-zinc-900: #52525b;
+  --border-color-emerald-100: #0f4a36;
+  --border-color-emerald-200: #0f5a41;
+  --border-color-emerald-300: #15795a;
+  --border-color-emerald-600: #10b981;
+  --border-color-rose-100: #4f172a;
+  --border-color-rose-200: #6b1d33;
+  --border-color-red-200: #6b1d33;
+  --border-color-amber-300: #7a5a10;
+  --border-color-sky-200: #155478;
+  --border-color-purple-200: #5b318a;
+  --border-color-purple-600: #a855f7;
+  --ring-color-white: #18181b;
+  --ring-color-zinc-200: #35353b;
+  --ring-color-emerald-100: #0a3d2c;
+  --ring-color-emerald-600: #10b981;
+}
+
+.dark .always-dark {
+  --background-color-zinc-700: var(--color-zinc-700);
+  --background-color-zinc-800: var(--color-zinc-800);
+  --background-color-zinc-900: var(--color-zinc-900);
+  --text-color-zinc-200: var(--color-zinc-200);
+  --text-color-zinc-300: var(--color-zinc-300);
+  --text-color-zinc-400: var(--color-zinc-400);
+}
+
 body {
+  background-color: var(--color-page);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 }
 

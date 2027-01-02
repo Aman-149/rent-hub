@@ -40,7 +40,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             key={toast.id}
             id={`toast-${toast.id}`}
             role={toast.type === 'error' ? 'alert' : undefined}
-            className={`pointer-events-auto flex items-start p-4 rounded-xl shadow-lg border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-bottom-3 ${
+            className={`always-dark pointer-events-auto flex items-start p-4 rounded-xl shadow-lg border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-bottom-3 ${
               toast.type === 'success'
                 ? 'bg-emerald-950/90 text-emerald-100 border-emerald-800/60'
                 : toast.type === 'error'

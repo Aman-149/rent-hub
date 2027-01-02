@@ -4,7 +4,7 @@ import { Building2, Mail, MapPin, Heart } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-zinc-900 text-zinc-300 border-t border-zinc-800">
+    <footer className="always-dark bg-zinc-900 text-zinc-300 border-t border-zinc-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
           {/* Brand Info */}
