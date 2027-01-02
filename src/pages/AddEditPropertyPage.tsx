@@ -619,7 +619,7 @@ export const AddEditPropertyPage: React.FC = () => {
                       aria-label={`Add sample photo ${i + 1}`}
                       className="w-16 h-16 rounded-xl overflow-hidden border border-zinc-200 shrink-0 hover:scale-105 transition-transform"
                     >
-                      <img src={preset} alt="" className="w-full h-full object-cover" />
+                      <img src={preset} alt="" loading="lazy" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

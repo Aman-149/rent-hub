@@ -32,6 +32,7 @@ import { api, mediaUrl } from '../services/api';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 import { PropertyCard } from '../components/properties/PropertyCard';
+import { PhotoViewer } from '../components/properties/PhotoViewer';
 import { InquiryModal } from '../components/inquiries/InquiryModal';
 import { ReportModal } from '../components/inquiries/ReportModal';
 
@@ -50,6 +51,7 @@ export const PropertyDetailsPage: React.FC = () => {
   // Modals
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isPhotoViewerOpen, setIsPhotoViewerOpen] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
 
   // Reviews
@@ -303,36 +305,53 @@ export const PropertyDetailsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-8">
           {/* Main Large Image */}
           <div className="lg:col-span-2 aspect-[16/10] rounded-3xl overflow-hidden bg-zinc-900 relative shadow-sm border border-zinc-200">
-            <img
-              src={mediaUrl(property.images[activeImageIndex]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80')}
-              alt={property.title}
-              className="w-full h-full object-cover"
-            />
+            <button
+              id="btn-open-photos"
+              type="button"
+              disabled={property.images.length === 0}
+              onClick={() => setIsPhotoViewerOpen(true)}
+              aria-label="View photos full screen"
+              className="block w-full h-full cursor-zoom-in disabled:cursor-default focus-visible:-outline-offset-4"
+            >
+              <img
+                src={mediaUrl(property.images[activeImageIndex]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80')}
+                alt={property.title}
+                fetchPriority="high"
+                className="w-full h-full object-cover"
+              />
+            </button>
             {property.images[activeImageIndex]?.caption && (
-              <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-xl text-white text-xs font-medium">
+              <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-xl text-white text-xs font-medium pointer-events-none">
                 {property.images[activeImageIndex].caption}
+              </div>
+            )}
+            {property.images.length > 0 && (
+              <div className="absolute bottom-3 right-3 flex items-center gap-1.5 bg-black/70 px-3 py-1.5 rounded-xl text-white text-xs font-semibold pointer-events-none">
+                <Maximize2 className="w-3.5 h-3.5" />
+                {activeImageIndex + 1} / {property.images.length}
               </div>
             )}
           </div>
 
-          {/* Thumbnails list */}
-          <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 overflow-y-auto max-h-[480px]">
-            {property.images && property.images.map((img, idx) => (
-              <button
-                key={img.id || idx}
-                onClick={() => setActiveImageIndex(idx)}
-                className={`relative aspect-[16/10] rounded-2xl overflow-hidden border-2 transition-all ${
-                  activeImageIndex === idx ? 'border-emerald-600 ring-2 ring-emerald-600/30' : 'border-transparent opacity-80 hover:opacity-100'
-                }`}
-              >
-                <img
-                  src={mediaUrl(img.imageUrl)}
-                  alt={`View ${idx + 1}`}
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
+          {/* Thumbnails: a strip to swipe on phones, a column beside the photo on desktop */}
+          {property.images.length > 1 && (
+            <div className="flex lg:flex-col gap-3 p-1 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:max-h-[480px]">
+              {property.images.map((img, idx) => (
+                <button
+                  key={img.id || idx}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  aria-label={`Show photo ${idx + 1}`}
+                  aria-pressed={activeImageIndex === idx}
+                  className={`relative shrink-0 w-28 lg:w-full aspect-[16/10] rounded-2xl overflow-hidden border-2 transition-all ${
+                    activeImageIndex === idx ? 'border-emerald-600 ring-2 ring-emerald-600/30' : 'border-transparent opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  <img src={mediaUrl(img.imageUrl)} alt="" loading="lazy" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Two Column Layout: Details & Action Card */}
@@ -662,6 +681,15 @@ export const PropertyDetailsPage: React.FC = () => {
       />
 
       {/* Report Modal */}
+      {isPhotoViewerOpen && (
+        <PhotoViewer
+          images={property.images}
+          index={activeImageIndex}
+          title={property.title}
+          onChange={setActiveImageIndex}
+          onClose={() => setIsPhotoViewerOpen(false)}
+        />
+      )}
       <ReportModal
         property={property}
         isOpen={isReportOpen}

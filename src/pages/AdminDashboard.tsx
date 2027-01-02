@@ -518,6 +518,7 @@ export const AdminDashboard: React.FC = () => {
                     <tr key={p.id} className="hover:bg-zinc-50 transition-colors">
                       <td className="py-3 px-3 flex items-center gap-3">
                         <img
+                          loading="lazy"
                           src={mediaUrl(p.images[0]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=60&auto=format&fit=crop&q=80')}
                           alt=""
                           className="w-10 h-10 rounded-xl object-cover ring-1 ring-zinc-200"

@@ -237,6 +237,7 @@ export const LandlordDashboard: React.FC = () => {
                     {/* Left details */}
                     <div className="flex items-center gap-4">
                       <img
+                        loading="lazy"
                         src={mediaUrl(property.images[0]?.imageUrl || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=120&auto=format&fit=crop&q=80')}
                         alt={property.title}
                         className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 ring-1 ring-zinc-200"
