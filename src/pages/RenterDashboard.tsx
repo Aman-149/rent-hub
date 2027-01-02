@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Eye
 } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { formatAmount } from '../utils/format';
 import { Inquiry, Property, RenterStats } from '../types';
 import { api, mediaUrl } from '../services/api';
@@ -19,6 +20,7 @@ import { useToast } from '../components/common/Toast';
 import { PropertyCard } from '../components/properties/PropertyCard';
 
 export const RenterDashboard: React.FC = () => {
+  usePageTitle('My applications');
   const { showToast } = useToast();
   const [stats, setStats] = useState<RenterStats | null>(null);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -51,31 +53,31 @@ export const RenterDashboard: React.FC = () => {
     switch (status) {
       case 'approved':
         return (
-          <span className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-100 text-emerald-800">
+          <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 text-emerald-800">
             <CheckCircle2 className="w-3 h-3" /> Approved
           </span>
         );
       case 'viewing_scheduled':
         return (
-          <span className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-100 text-indigo-800">
+          <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-100 text-indigo-800">
             <Calendar className="w-3 h-3" /> Viewing Scheduled
           </span>
         );
       case 'contacted':
         return (
-          <span className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-sky-100 text-sky-800">
+          <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-sky-100 text-sky-800">
             <MessageSquare className="w-3 h-3" /> Landlord Contacted
           </span>
         );
       case 'rejected':
         return (
-          <span className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-100 text-rose-800">
+          <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-100 text-rose-800">
             <XCircle className="w-3 h-3" /> Declined
           </span>
         );
       default:
         return (
-          <span className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-100 text-amber-800">
+          <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-100 text-amber-800">
             <Clock className="w-3 h-3" /> Pending Review
           </span>
         );
@@ -113,7 +115,7 @@ export const RenterDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.totalInquiries ?? inquiries.length}
             </div>
-            <span className="text-[11px] text-zinc-400 mt-1 block">Active applications</span>
+            <span className="text-xs text-zinc-500 mt-1 block">Active applications</span>
           </div>
 
           <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
@@ -124,7 +126,7 @@ export const RenterDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.scheduledViewings ?? inquiries.filter(i => i.status === 'viewing_scheduled').length}
             </div>
-            <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">Upcoming visits</span>
+            <span className="text-xs text-indigo-600 font-semibold mt-1 block">Upcoming visits</span>
           </div>
 
           <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
@@ -135,7 +137,7 @@ export const RenterDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.favoritesCount ?? favorites.length}
             </div>
-            <span className="text-[11px] text-zinc-400 mt-1 block">Shortlisted properties</span>
+            <span className="text-xs text-zinc-500 mt-1 block">Shortlisted properties</span>
           </div>
 
           <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
@@ -146,7 +148,7 @@ export const RenterDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.conversationsCount ?? 1}
             </div>
-            <span className="text-[11px] text-zinc-400 mt-1 block">Direct landlord chats</span>
+            <span className="text-xs text-zinc-500 mt-1 block">Direct landlord chats</span>
           </div>
         </div>
 
@@ -163,10 +165,10 @@ export const RenterDashboard: React.FC = () => {
           </div>
 
           {isLoading ? (
-            <div className="p-8 text-center text-xs text-zinc-400">Loading your inquiries...</div>
+            <div className="p-8 text-center text-xs text-zinc-500">Loading your inquiries...</div>
           ) : inquiries.length === 0 ? (
             <div className="text-center py-10 text-zinc-500">
-              <AlertCircle className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
+              <AlertCircle className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
               <p className="text-xs">You have not submitted any inquiries yet.</p>
               <Link
                 to="/properties"

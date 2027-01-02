@@ -38,6 +38,13 @@ export const ChatWidget: React.FC = () => {
     if (isOpen) inputRef.current?.focus();
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnEscape = (e: KeyboardEvent) => e.key === 'Escape' && setIsOpen(false);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [isOpen]);
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isLoading) return;
@@ -67,7 +74,7 @@ export const ChatWidget: React.FC = () => {
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
       {isOpen && (
-        <div className="mb-3 w-[22rem] max-w-[calc(100vw-2.5rem)] h-[32rem] max-h-[calc(100vh-8rem)] bg-white rounded-2xl shadow-2xl border border-zinc-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div role="region" aria-label="RentHub Assistant" className="mb-3 w-[22rem] max-w-[calc(100vw-2.5rem)] h-[32rem] max-h-[calc(100vh-8rem)] bg-white rounded-2xl shadow-2xl border border-zinc-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-emerald-600 text-white shrink-0">
             <div className="flex items-center gap-2">
@@ -76,7 +83,7 @@ export const ChatWidget: React.FC = () => {
               </div>
               <div>
                 <p className="font-semibold text-sm leading-tight">RentHub Assistant</p>
-                <p className="text-xs text-emerald-100 leading-tight">Online</p>
+                <p className="text-xs text-white leading-tight">Online</p>
               </div>
             </div>
             <button
@@ -89,7 +96,7 @@ export const ChatWidget: React.FC = () => {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-zinc-50">
+          <div role="log" tabIndex={0} aria-label="Conversation" className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-zinc-50">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
@@ -159,6 +166,7 @@ export const ChatWidget: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              aria-label="Your question"
               placeholder="Ask about RentHub..."
               maxLength={1000}
               disabled={isLoading}

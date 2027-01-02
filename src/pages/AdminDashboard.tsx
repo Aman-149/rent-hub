@@ -24,12 +24,15 @@ import {
   Check,
   User as UserIcon
 } from 'lucide-react';
+import { Modal } from '../components/common/Modal';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { formatAmount } from '../utils/format';
 import { AdminStats, User, Property, ReportItem, DatabaseStatusInfo } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export const AdminDashboard: React.FC = () => {
+  usePageTitle('Admin');
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'properties' | 'reports' | 'database'>('overview');
 
@@ -301,7 +304,7 @@ export const AdminDashboard: React.FC = () => {
           >
             <span>Reported Listings</span>
             {reports.filter(r => r.status === 'pending').length > 0 && (
-              <span className="w-4 h-4 bg-rose-600 text-white text-[10px] rounded-full flex items-center justify-center font-bold">
+              <span className="w-4 h-4 bg-rose-600 text-white text-xs rounded-full flex items-center justify-center font-bold">
                 {reports.filter(r => r.status === 'pending').length}
               </span>
             )}
@@ -325,37 +328,37 @@ export const AdminDashboard: React.FC = () => {
           <div className="space-y-8">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
-                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Total Users</span>
+                <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Total Users</span>
                 <div className="text-2xl font-extrabold text-zinc-900 mt-2">{stats?.totalUsers || users.length}</div>
-                <span className="text-[10px] text-zinc-400 mt-1 block">
+                <span className="text-xs text-zinc-500 mt-1 block">
                   {stats?.totalLandlords} Landlords • {stats?.totalRenters} Renters
                 </span>
               </div>
 
               <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
-                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Properties</span>
+                <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Properties</span>
                 <div className="text-2xl font-extrabold text-zinc-900 mt-2">{stats?.totalProperties || properties.length}</div>
-                <span className="text-[10px] text-zinc-400 mt-1 block">
+                <span className="text-xs text-zinc-500 mt-1 block">
                   {stats?.activeProperties} Active
                 </span>
               </div>
 
               <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
-                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Rented Units</span>
+                <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Rented Units</span>
                 <div className="text-2xl font-extrabold text-zinc-900 mt-2">{stats?.rentedProperties || 0}</div>
-                <span className="text-[10px] text-emerald-600 font-semibold mt-1 block">Successfully rented</span>
+                <span className="text-xs text-emerald-600 font-semibold mt-1 block">Successfully rented</span>
               </div>
 
               <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
-                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Inquiries</span>
+                <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Inquiries</span>
                 <div className="text-2xl font-extrabold text-zinc-900 mt-2">{stats?.totalInquiries || 0}</div>
-                <span className="text-[10px] text-zinc-400 mt-1 block">Rental requests</span>
+                <span className="text-xs text-zinc-500 mt-1 block">Rental requests</span>
               </div>
 
               <div className="bg-white p-5 rounded-3xl border border-zinc-200 shadow-sm">
-                <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Pending Reports</span>
+                <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Pending Reports</span>
                 <div className="text-2xl font-extrabold text-rose-600 mt-2">{stats?.pendingReports || 0}</div>
-                <span className="text-[10px] text-zinc-400 mt-1 block">Needs attention</span>
+                <span className="text-xs text-zinc-500 mt-1 block">Needs attention</span>
               </div>
             </div>
 
@@ -371,11 +374,11 @@ export const AdminDashboard: React.FC = () => {
                       <div key={r.id} className="p-3 bg-rose-50/60 rounded-2xl border border-rose-100 flex items-center justify-between">
                         <div>
                           <div className="text-xs font-bold text-rose-900">{r.property?.title}</div>
-                          <div className="text-[11px] text-rose-700">Reason: {r.reason}</div>
+                          <div className="text-xs text-rose-700">Reason: {r.reason}</div>
                         </div>
                         <button
                           onClick={() => setActiveTab('reports')}
-                          className="px-3 py-1 bg-rose-600 text-white text-[10px] font-bold rounded-lg"
+                          className="px-3 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg"
                         >
                           Review
                         </button>
@@ -391,7 +394,7 @@ export const AdminDashboard: React.FC = () => {
                   {properties.filter(p => p.isFeatured).slice(0, 3).map(p => (
                     <div key={p.id} className="flex items-center justify-between p-2.5 bg-zinc-50 rounded-xl">
                       <div className="text-xs font-bold text-zinc-900 truncate max-w-xs">{p.title}</div>
-                      <span className="text-[11px] font-bold text-emerald-700">{formatAmount(p.price)} ETB</span>
+                      <span className="text-xs font-bold text-emerald-700">{formatAmount(p.price)} ETB</span>
                     </div>
                   ))}
                 </div>
@@ -406,7 +409,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="text-base font-bold text-zinc-900">Registered Platform Users</h3>
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search user name or email..."
@@ -420,7 +423,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-100 text-zinc-400 uppercase tracking-wider font-semibold">
+                  <tr className="border-b border-zinc-100 text-zinc-500 uppercase tracking-wider font-semibold">
                     <th className="py-3 px-3">User</th>
                     <th className="py-3 px-3">Role</th>
                     <th className="py-3 px-3">Phone</th>
@@ -438,11 +441,11 @@ export const AdminDashboard: React.FC = () => {
                         </div>
                         <div>
                           <div className="font-bold text-zinc-900">{u.name}</div>
-                          <div className="text-[11px] text-zinc-500">{u.email}</div>
+                          <div className="text-xs text-zinc-500">{u.email}</div>
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase ${
+                        <span className={`px-2 py-0.5 text-xs font-bold rounded uppercase ${
                           u.role === 'admin' ? 'bg-purple-100 text-purple-800' :
                           u.role === 'landlord' ? 'bg-emerald-100 text-emerald-800' :
                           'bg-sky-100 text-sky-800'
@@ -452,7 +455,7 @@ export const AdminDashboard: React.FC = () => {
                       </td>
                       <td className="py-3 px-3 text-zinc-600">{u.phone || 'N/A'}</td>
                       <td className="py-3 px-3">
-                        <span className={`px-2 py-0.5 text-[10px] font-bold rounded capitalize ${
+                        <span className={`px-2 py-0.5 text-xs font-bold rounded capitalize ${
                           u.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-800'
                         }`}>
                           {u.status}
@@ -463,7 +466,7 @@ export const AdminDashboard: React.FC = () => {
                         {u.role !== 'admin' && (
                           <button
                             onClick={() => handleToggleUserStatus(u.id, u.status)}
-                            className={`px-3 py-1 text-[11px] font-bold rounded-lg border transition-colors ${
+                            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-colors ${
                               u.status === 'active'
                                 ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
                                 : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
@@ -487,7 +490,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="text-base font-bold text-zinc-900">Manage All Property Listings</h3>
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search title or location..."
@@ -501,7 +504,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-100 text-zinc-400 uppercase tracking-wider font-semibold">
+                  <tr className="border-b border-zinc-100 text-zinc-500 uppercase tracking-wider font-semibold">
                     <th className="py-3 px-3">Listing</th>
                     <th className="py-3 px-3">Type</th>
                     <th className="py-3 px-3">Rent (ETB)</th>
@@ -523,13 +526,13 @@ export const AdminDashboard: React.FC = () => {
                           <Link to={`/properties/${p.id}`} className="font-bold text-zinc-900 hover:text-emerald-700 line-clamp-1">
                             {p.title}
                           </Link>
-                          <div className="text-[11px] text-zinc-500">{p.neighborhood}, {p.city}</div>
+                          <div className="text-xs text-zinc-500">{p.neighborhood}, {p.city}</div>
                         </div>
                       </td>
                       <td className="py-3 px-3 font-semibold text-zinc-700">{p.propertyType}</td>
                       <td className="py-3 px-3 font-bold text-emerald-700">{formatAmount(p.price)}</td>
                       <td className="py-3 px-3">
-                        <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase ${
+                        <span className={`px-2 py-0.5 text-xs font-bold rounded uppercase ${
                           p.status === 'active' ? 'bg-emerald-100 text-emerald-800' :
                           p.status === 'rented' ? 'bg-zinc-800 text-white' :
                           'bg-amber-100 text-amber-800'
@@ -540,7 +543,7 @@ export const AdminDashboard: React.FC = () => {
                       <td className="py-3 px-3">
                         <button
                           onClick={() => handleTogglePropertyFeature(p)}
-                          className={`flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-colors ${
+                          className={`flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
                             p.isFeatured
                               ? 'bg-amber-50 border-amber-300 text-amber-800'
                               : 'bg-zinc-50 border-zinc-200 text-zinc-500 hover:bg-zinc-100'
@@ -562,7 +565,7 @@ export const AdminDashboard: React.FC = () => {
                           {p.status === 'pending_approval' && (
                             <button
                               onClick={() => handleRestoreProperty(p)}
-                              className="px-2.5 py-1 text-[11px] font-bold rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
                             >
                               Restore
                             </button>
@@ -600,15 +603,15 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded bg-rose-100 text-rose-800">
+                        <span className="px-2.5 py-0.5 text-xs font-bold uppercase rounded bg-rose-100 text-rose-800">
                           {report.reason}
                         </span>
-                        <span className={`px-2 py-0.5 text-[10px] font-bold rounded capitalize ${
+                        <span className={`px-2 py-0.5 text-xs font-bold rounded capitalize ${
                           report.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
                         }`}>
                           {report.status === 'action_taken' ? 'Taken down' : report.status}
                         </span>
-                        <span className="text-[11px] text-zinc-400">
+                        <span className="text-xs text-zinc-500">
                           Reported on {new Date(report.createdAt).toLocaleDateString()}
                         </span>
                       </div>
@@ -623,7 +626,7 @@ export const AdminDashboard: React.FC = () => {
                         </p>
                       )}
 
-                      <p className="text-[11px] text-zinc-500 mt-1">
+                      <p className="text-xs text-zinc-500 mt-1">
                         Reporter: {report.reporter?.name} ({report.reporter?.email})
                       </p>
                     </div>
@@ -720,19 +723,19 @@ export const AdminDashboard: React.FC = () => {
               {/* Engine Metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-zinc-100">
                 <div>
-                  <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Total Records</span>
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Total Records</span>
                   <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus?.totalRecords || 0}</div>
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Storage Footprint</span>
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Storage Footprint</span>
                   <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus?.storageSizeFormatted || '—'}</div>
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Database Tables</span>
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Database Tables</span>
                   <div className="text-xl font-extrabold text-zinc-900 mt-1">{dbStatus ? `${dbStatus.tables.length} Tables` : '—'}</div>
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Engine Mode</span>
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Engine Mode</span>
                   <div className="text-xl font-extrabold text-purple-700 mt-1">
                     {dbStatus?.isPostgres ? 'PostgreSQL' : 'JSON Atomic'}
                   </div>
@@ -759,7 +762,7 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <p className="text-xs text-zinc-500 mt-2.5 leading-relaxed">{tbl.description}</p>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-400">
+                    <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-500">
                       <span>Status</span>
                       <span className="text-emerald-600 font-semibold">Synchronized</span>
                     </div>
@@ -793,19 +796,18 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
 
-              <div className="bg-zinc-950 rounded-2xl p-4 border border-zinc-800/80 font-mono text-xs text-zinc-300 overflow-x-auto max-h-96">
+              <div tabIndex={0} role="region" aria-label="SQL schema" className="bg-zinc-950 rounded-2xl p-4 border border-zinc-800/80 font-mono text-xs text-zinc-300 overflow-x-auto max-h-96">
                 <pre>{dbSchema || '-- Loading database schema definition...'}</pre>
               </div>
             </div>
 
             {/* Reset Confirmation Modal */}
             {isResetConfirmOpen && (
-              <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-zinc-200">
+              <Modal labelledBy="clear-title" onClose={() => setIsResetConfirmOpen(false)} className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-zinc-200">
                   <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mb-4">
                     <AlertTriangle className="w-6 h-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-zinc-900">Clear the entire database?</h3>
+                  <h2 id="clear-title" className="text-xl font-bold text-zinc-900">Clear the entire database?</h2>
                   <p className="text-sm text-zinc-600 mt-2">
                     This permanently deletes all users, properties, inquiries, messages, and every other record. Your own admin account will be recreated afterward. This cannot be undone.
                   </p>
@@ -825,8 +827,7 @@ export const AdminDashboard: React.FC = () => {
                       {isResetting ? 'Clearing...' : 'Yes, Clear Database'}
                     </button>
                   </div>
-                </div>
-              </div>
+              </Modal>
             )}
           </div>
         )}

@@ -110,9 +110,10 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         {/* Search Input */}
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             id="input-filter-search"
+            aria-label="Search listings"
             type="text"
             placeholder="Search by keyword, address, or features..."
             value={q}
@@ -128,7 +129,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
                 setQ('');
                 handleInputChange('q', '');
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-zinc-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500 hover:text-zinc-600"
             >
               Clear
             </button>
@@ -139,6 +140,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
         <div className="w-full md:w-48">
           <select
             id="select-filter-neighborhood"
+            aria-label="Location"
             value={filters.neighborhood}
             onChange={(e) => handleInputChange('neighborhood', e.target.value)}
             className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors"
@@ -154,6 +156,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
         <div className="w-full md:w-48">
           <select
             id="select-filter-sort"
+            aria-label="Sort by"
             value={filters.sort}
             onChange={(e) => handleInputChange('sort', e.target.value)}
             className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-colors"
@@ -168,6 +171,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
         {/* Expand Advanced Filters Toggle */}
         <button
           id="btn-toggle-advanced-filters"
+          aria-expanded={isExpanded}
           onClick={() => setIsExpanded(!isExpanded)}
           className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors ${
             isExpanded || hasActiveFilters
@@ -183,7 +187,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
 
       {/* Property Type Pills */}
       <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        <span className="text-xs font-semibold text-zinc-400 shrink-0 uppercase tracking-wider mr-1">
+        <span className="text-xs font-semibold text-zinc-500 shrink-0 uppercase tracking-wider mr-1">
           Type:
         </span>
         {PROPERTY_TYPES.map(type => {
@@ -192,6 +196,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
             <button
               key={type}
               id={`filter-type-${type}`}
+              aria-pressed={isSelected}
               onClick={() => handleInputChange('propertyType', type === 'all' ? 'all' : type)}
               className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                 isSelected
@@ -211,12 +216,13 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Price Range */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
+              <span id="filter-price-label" className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
                 Price Range (ETB / Month)
-              </label>
-              <div className="flex items-center gap-2">
+              </span>
+              <div role="group" aria-labelledby="filter-price-label" className="flex items-center gap-2">
                 <input
                   id="input-min-price"
+                  aria-label="Lowest price"
                   type="number"
                   placeholder="Min"
                   value={minPrice}
@@ -226,9 +232,10 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
                   }}
                   className="w-full px-3 py-1.5 bg-zinc-50 border border-zinc-200 rounded-lg text-xs"
                 />
-                <span className="text-zinc-400">-</span>
+                <span className="text-zinc-500">-</span>
                 <input
                   id="input-max-price"
+                  aria-label="Highest price"
                   type="number"
                   placeholder="Max"
                   value={maxPrice}
@@ -243,7 +250,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
 
             {/* Bedrooms */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
+              <label htmlFor="select-bedrooms" className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
                 Bedrooms
               </label>
               <select
@@ -262,7 +269,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
 
             {/* Bathrooms */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
+              <label htmlFor="select-bathrooms" className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
                 Bathrooms
               </label>
               <select
@@ -280,7 +287,7 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
 
             {/* Furnished */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
+              <label htmlFor="select-furnished" className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
                 Furnished Status
               </label>
               <select
@@ -298,16 +305,17 @@ export const PropertyFilter: React.FC<PropertyFilterProps> = ({
 
           {/* Amenities Checklist */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">
+            <span id="filter-amenities-label" className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">
               Must-Have Amenities
-            </label>
-            <div className="flex flex-wrap gap-2">
+            </span>
+            <div role="group" aria-labelledby="filter-amenities-label" className="flex flex-wrap gap-2">
               {ALL_AMENITIES.map(amenity => {
                 const checked = (filters.amenities || []).includes(amenity);
                 return (
                   <button
                     key={amenity}
                     id={`filter-amenity-${amenity.toLowerCase().replace(/\s+/g, '-')}`}
+                    aria-pressed={checked}
                     onClick={() => toggleAmenity(amenity)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       checked

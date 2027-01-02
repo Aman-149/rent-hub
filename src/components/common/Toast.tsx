@@ -34,11 +34,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div id="toast-container" className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      <div id="toast-container" aria-live="polite" className="fixed bottom-24 right-5 left-5 sm:left-auto z-[70] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
         {toasts.map(toast => (
           <div
             key={toast.id}
             id={`toast-${toast.id}`}
+            role={toast.type === 'error' ? 'alert' : undefined}
             className={`pointer-events-auto flex items-start p-4 rounded-xl shadow-lg border backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-bottom-3 ${
               toast.type === 'success'
                 ? 'bg-emerald-950/90 text-emerald-100 border-emerald-800/60'
@@ -56,6 +57,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <button
               id={`close-toast-${toast.id}`}
               onClick={() => removeToast(toast.id)}
+              aria-label="Dismiss message"
               className="ml-2 -mr-1 -mt-1 p-1 text-zinc-400 hover:text-white rounded-lg transition-colors"
             >
               <X className="w-4 h-4" />

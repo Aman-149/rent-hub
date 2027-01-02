@@ -16,6 +16,7 @@ import {
   Star,
   Loader2
 } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Property, PropertyType } from '../types';
 import { api, mediaUrl } from '../services/api';
 import { preparePhoto } from '../utils/photo';
@@ -68,6 +69,7 @@ const NEIGHBORHOODS = [
 export const AddEditPropertyPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditing = Boolean(id);
+  usePageTitle(isEditing ? 'Edit listing' : 'Post a property');
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -272,10 +274,10 @@ export const AddEditPropertyPage: React.FC = () => {
               </h3>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label htmlFor="addedit-property-title" className="block text-xs font-semibold text-zinc-700 mb-1">
                   Property Title <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <input id="addedit-property-title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -287,10 +289,10 @@ export const AddEditPropertyPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-property-type" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Property Type
                   </label>
-                  <select
+                  <select id="addedit-property-type"
                     value={propertyType}
                     onChange={(e) => setPropertyType(e.target.value as PropertyType)}
                     className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 outline-none"
@@ -305,10 +307,10 @@ export const AddEditPropertyPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-monthly-rent" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Monthly Rent (ETB) <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <input id="addedit-monthly-rent"
                     type="number"
                     min="1"
                     value={price}
@@ -320,10 +322,10 @@ export const AddEditPropertyPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-furnished-status" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Furnished Status
                   </label>
-                  <select
+                  <select id="addedit-furnished-status"
                     value={String(isFurnished)}
                     onChange={(e) => setIsFurnished(e.target.value === 'true')}
                     className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 outline-none"
@@ -343,10 +345,10 @@ export const AddEditPropertyPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-neighborhood-in-addis-ababa" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Neighborhood in Addis Ababa
                   </label>
-                  <select
+                  <select id="addedit-neighborhood-in-addis-ababa"
                     value={neighborhood}
                     onChange={(e) => setNeighborhood(e.target.value)}
                     className="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 outline-none"
@@ -358,10 +360,10 @@ export const AddEditPropertyPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-specific-address-landmark" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Specific Address / Landmark
                   </label>
-                  <input
+                  <input id="addedit-specific-address-landmark"
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
@@ -380,10 +382,10 @@ export const AddEditPropertyPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-bedrooms" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Bedrooms
                   </label>
-                  <input
+                  <input id="addedit-bedrooms"
                     type="number"
                     min="0"
                     max="10"
@@ -395,10 +397,10 @@ export const AddEditPropertyPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-bathrooms" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Bathrooms
                   </label>
-                  <input
+                  <input id="addedit-bathrooms"
                     type="number"
                     min="1"
                     max="10"
@@ -410,10 +412,10 @@ export const AddEditPropertyPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-size-in-square-meters" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Size in Square Meters (m²)
                   </label>
-                  <input
+                  <input id="addedit-size-in-square-meters"
                     type="number"
                     value={sizeSqFt}
                     onChange={(e) => setSizeSqFt(e.target.value)}
@@ -425,10 +427,10 @@ export const AddEditPropertyPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-available-from-date" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Available From Date
                   </label>
-                  <input
+                  <input id="addedit-available-from-date"
                     type="date"
                     value={availableFrom}
                     onChange={(e) => setAvailableFrom(e.target.value)}
@@ -437,10 +439,10 @@ export const AddEditPropertyPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="addedit-contact-preference" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Contact Preference
                   </label>
-                  <input
+                  <input id="addedit-contact-preference"
                     type="text"
                     value={contactPreference}
                     onChange={(e) => setContactPreference(e.target.value)}
@@ -451,10 +453,10 @@ export const AddEditPropertyPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label htmlFor="addedit-full-description" className="block text-xs font-semibold text-zinc-700 mb-1">
                   Full Description <span className="text-rose-500">*</span>
                 </label>
-                <textarea
+                <textarea id="addedit-full-description"
                   rows={5}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -503,7 +505,7 @@ export const AddEditPropertyPage: React.FC = () => {
                 <h3 className="text-sm font-bold text-zinc-900">
                   5. Property Photos (Multiple)
                 </h3>
-                <span className="text-xs text-zinc-400 font-medium">
+                <span className="text-xs text-zinc-500 font-medium">
                   {images.length} photo{images.length !== 1 ? 's' : ''} added
                 </span>
               </div>
@@ -541,14 +543,14 @@ export const AddEditPropertyPage: React.FC = () => {
                     Supports PNG, JPG, JPEG or WebP images from your computer or phone.
                   </p>
 
-                  <label className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-sm">
+                  <label className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-sm focus-within:ring-2 focus-within:ring-emerald-600 focus-within:ring-offset-2">
                     <Plus className="w-3.5 h-3.5" />
                     <span>Browse Files</span>
                     <input
                       type="file"
                       multiple
                       accept="image/*"
-                      className="hidden"
+                      className="sr-only"
                       disabled={isUploadingFiles}
                       onChange={(e) => handleFilesUpload(e.target.files)}
                     />
@@ -562,14 +564,14 @@ export const AddEditPropertyPage: React.FC = () => {
                   <div key={idx} className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-zinc-200 group bg-zinc-100">
                     <img src={mediaUrl(imgUrl)} alt={`Uploaded ${idx + 1}`} className="w-full h-full object-cover" />
                     {idx === 0 ? (
-                      <span className="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                      <span className="absolute top-2 left-2 bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded shadow">
                         Primary Cover
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setPrimaryImage(idx)}
-                        className="absolute top-2 left-2 bg-black/60 hover:bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1"
+                        className="absolute top-2 left-2 bg-black/60 hover:bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded shadow [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center gap-1"
                       >
                         <Star className="w-2.5 h-2.5" /> Set Cover
                       </button>
@@ -577,7 +579,8 @@ export const AddEditPropertyPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => removeImage(idx)}
-                      className="absolute top-2 right-2 p-1.5 bg-rose-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                      aria-label={`Remove photo ${idx + 1}`}
+                      className="absolute top-2 right-2 p-1.5 bg-rose-600 text-white rounded-lg [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -589,6 +592,7 @@ export const AddEditPropertyPage: React.FC = () => {
               <div className="flex items-center gap-2 pt-2">
                 <input
                   type="url"
+                  aria-label="Photo link"
                   placeholder="Or paste external image URL directly..."
                   value={customImageUrl}
                   onChange={(e) => setCustomImageUrl(e.target.value)}
@@ -612,6 +616,7 @@ export const AddEditPropertyPage: React.FC = () => {
                       key={i}
                       type="button"
                       onClick={() => addImagePreset(preset)}
+                      aria-label={`Add sample photo ${i + 1}`}
                       className="w-16 h-16 rounded-xl overflow-hidden border border-zinc-200 shrink-0 hover:scale-105 transition-transform"
                     >
                       <img src={preset} alt="" className="w-full h-full object-cover" />

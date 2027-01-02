@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, User, Building, Mail, Lock, Phone, ArrowRight, Sparkles } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 import { UserRole } from '../types';
 
 export const RegisterPage: React.FC = () => {
+  usePageTitle('Create account');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { register } = useAuth();
@@ -106,7 +108,7 @@ export const RegisterPage: React.FC = () => {
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-zinc-200 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label htmlFor="register-name" className="block text-xs font-semibold text-zinc-700 mb-1">
                 Full Name <span className="text-rose-500">*</span>
               </label>
               <input
@@ -121,11 +123,11 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label htmlFor="register-email" className="block text-xs font-semibold text-zinc-700 mb-1">
                 Email Address <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="register-email"
                   type="email"
@@ -139,11 +141,11 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label htmlFor="register-phone" className="block text-xs font-semibold text-zinc-700 mb-1">
                 Phone Number (Addis Ababa / Ethiopia)
               </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Phone className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="register-phone"
                   type="tel"
@@ -156,11 +158,11 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label htmlFor="register-password" className="block text-xs font-semibold text-zinc-700 mb-1">
                 Password (min 6 characters) <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="register-password"
                   type="password"
@@ -175,10 +177,10 @@ export const RegisterPage: React.FC = () => {
 
             {role === 'landlord' && (
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label htmlFor="register-landlord-bio-intro" className="block text-xs font-semibold text-zinc-700 mb-1">
                   Landlord Bio / Intro (Optional)
                 </label>
-                <textarea
+                <textarea id="register-landlord-bio-intro"
                   rows={2}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}

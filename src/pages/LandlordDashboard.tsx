@@ -15,6 +15,8 @@ import {
   AlertCircle,
   User as UserIcon
 } from 'lucide-react';
+import { Modal } from '../components/common/Modal';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { formatAmount } from '../utils/format';
 import { Property, Inquiry, InquiryStatus } from '../types';
 import { api, mediaUrl } from '../services/api';
@@ -22,6 +24,7 @@ import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 
 export const LandlordDashboard: React.FC = () => {
+  usePageTitle('Landlord dashboard');
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -140,7 +143,7 @@ export const LandlordDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.totalProperties || properties.length}
             </div>
-            <span className="text-[11px] text-zinc-400 mt-1 block">
+            <span className="text-xs text-zinc-500 mt-1 block">
               {properties.filter(p => p.status === 'active').length} Active listings
             </span>
           </div>
@@ -153,7 +156,7 @@ export const LandlordDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {stats?.totalInquiries || inquiries.length}
             </div>
-            <span className="text-[11px] text-zinc-400 mt-1 block">
+            <span className="text-xs text-zinc-500 mt-1 block">
               {inquiries.filter(i => i.status === 'pending').length} Pending review
             </span>
           </div>
@@ -176,7 +179,7 @@ export const LandlordDashboard: React.FC = () => {
             <div className="text-2xl font-extrabold text-zinc-900 mt-2">
               {properties.filter(p => p.status === 'rented').length}
             </div>
-            <span className="text-[11px] text-zinc-400 mt-1 block">Completed tenancies</span>
+            <span className="text-xs text-zinc-500 mt-1 block">Completed tenancies</span>
           </div>
         </div>
 
@@ -209,7 +212,7 @@ export const LandlordDashboard: React.FC = () => {
         {activeTab === 'properties' && (
           <div className="space-y-4">
             {isLoading ? (
-              <div className="p-12 text-center text-xs text-zinc-400">Loading your listings...</div>
+              <div className="p-12 text-center text-xs text-zinc-500">Loading your listings...</div>
             ) : properties.length === 0 ? (
               <div className="bg-white rounded-3xl border border-zinc-200 p-12 text-center max-w-md mx-auto shadow-sm">
                 <Building className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
@@ -240,15 +243,15 @@ export const LandlordDashboard: React.FC = () => {
                       />
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase ${
+                          <span className={`px-2 py-0.5 text-xs font-bold rounded uppercase ${
                             property.status === 'active' ? 'bg-emerald-100 text-emerald-800' :
                             property.status === 'rented' ? 'bg-zinc-800 text-white' :
                             'bg-amber-100 text-amber-800'
                           }`}>
                             {property.status === 'pending_approval' ? 'Taken down' : property.status}
                           </span>
-                          <span className="text-[11px] font-semibold text-zinc-500">{property.propertyType}</span>
-                          <span className="text-[11px] text-zinc-400">• {property.viewsCount} views</span>
+                          <span className="text-xs font-semibold text-zinc-500">{property.propertyType}</span>
+                          <span className="text-xs text-zinc-500">• {property.viewsCount} views</span>
                         </div>
 
                         <Link
@@ -261,7 +264,7 @@ export const LandlordDashboard: React.FC = () => {
                         <p className="text-xs text-zinc-500 mt-0.5">{property.neighborhood}, {property.city}</p>
 
                         <div className="text-sm font-extrabold text-emerald-700 mt-1">
-                          {formatAmount(property.price)} {property.currency || 'ETB'} <span className="text-xs font-normal text-zinc-400">/ mo</span>
+                          {formatAmount(property.price)} {property.currency || 'ETB'} <span className="text-xs font-normal text-zinc-500">/ mo</span>
                         </div>
                       </div>
                     </div>
@@ -318,7 +321,7 @@ export const LandlordDashboard: React.FC = () => {
         {activeTab === 'inquiries' && (
           <div className="space-y-4">
             {isLoading ? (
-              <div className="p-12 text-center text-xs text-zinc-400">Loading inquiries...</div>
+              <div className="p-12 text-center text-xs text-zinc-500">Loading inquiries...</div>
             ) : inquiries.length === 0 ? (
               <div className="bg-white rounded-3xl border border-zinc-200 p-12 text-center max-w-md mx-auto shadow-sm">
                 <Calendar className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
@@ -383,8 +386,9 @@ export const LandlordDashboard: React.FC = () => {
                     {/* Status updater & Chat CTA */}
                     <div className="pt-3 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
-                        <label className="text-xs font-semibold text-zinc-600">Update Status:</label>
+                        <label htmlFor={`status-${inq.id}`} className="text-xs font-semibold text-zinc-600">Update Status:</label>
                         <select
+                          id={`status-${inq.id}`}
                           value={inq.status}
                           onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value as InquiryStatus)}
                           className="px-3 py-1.5 bg-zinc-50 border border-zinc-200 rounded-xl text-xs font-semibold text-zinc-800 outline-none"
@@ -419,12 +423,11 @@ export const LandlordDashboard: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       {deleteModalProp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-zinc-200 text-center space-y-4">
+        <Modal labelledBy="delete-title" onClose={() => setDeleteModalProp(null)} className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-zinc-200 text-center space-y-4">
             <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-zinc-900">Delete Property Listing?</h3>
+            <h2 id="delete-title" className="text-base font-bold text-zinc-900">Delete Property Listing?</h2>
             <p className="text-xs text-zinc-500">
               Are you sure you want to delete <strong>{deleteModalProp.title}</strong>? This action cannot be undone.
             </p>
@@ -442,8 +445,7 @@ export const LandlordDashboard: React.FC = () => {
                 Delete Permanently
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

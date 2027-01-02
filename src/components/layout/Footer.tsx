@@ -24,9 +24,9 @@ export const Footer: React.FC = () => {
 
           {/* Popular Addis Locations */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
               Top Locations
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link to="/properties?neighborhood=Bole" className="hover:text-white transition-colors">
@@ -63,9 +63,9 @@ export const Footer: React.FC = () => {
 
           {/* Quick Links */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
               Explore
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link to="/properties" className="hover:text-white transition-colors">
@@ -97,9 +97,9 @@ export const Footer: React.FC = () => {
 
           {/* Contact / Help */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
               Support & Contact
-            </h4>
+            </h2>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -113,7 +113,7 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-4">
+        <div className="mt-12 pt-8 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 gap-4">
           <p>© {new Date().getFullYear()} RentHub Ethiopia. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <span>Built for smooth landlord-renter transactions</span>

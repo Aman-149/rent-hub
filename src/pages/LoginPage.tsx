@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Building2, Mail, Lock, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../store/authContext';
 import { useToast } from '../components/common/Toast';
 
 export const LoginPage: React.FC = () => {
+  usePageTitle('Sign in');
   const navigate = useNavigate();
   const location = useLocation();
   const { login, quickLogin, isLoading } = useAuth();
@@ -79,7 +81,7 @@ export const LoginPage: React.FC = () => {
               id="demo-login-landlord"
               type="button"
               onClick={() => handleQuick('landlord')}
-              className="py-1.5 px-2 bg-white text-emerald-800 text-[11px] font-bold rounded-lg border border-emerald-200 shadow-sm hover:bg-emerald-100 transition-colors"
+              className="py-1.5 px-2 bg-white text-emerald-800 text-xs font-bold rounded-lg border border-emerald-200 shadow-sm hover:bg-emerald-100 transition-colors"
             >
               Landlord
             </button>
@@ -87,7 +89,7 @@ export const LoginPage: React.FC = () => {
               id="demo-login-renter"
               type="button"
               onClick={() => handleQuick('renter')}
-              className="py-1.5 px-2 bg-white text-sky-800 text-[11px] font-bold rounded-lg border border-sky-200 shadow-sm hover:bg-sky-50 transition-colors"
+              className="py-1.5 px-2 bg-white text-sky-800 text-xs font-bold rounded-lg border border-sky-200 shadow-sm hover:bg-sky-50 transition-colors"
             >
               Renter
             </button>
@@ -95,7 +97,7 @@ export const LoginPage: React.FC = () => {
               id="demo-login-admin"
               type="button"
               onClick={() => handleQuick('admin')}
-              className="py-1.5 px-2 bg-white text-purple-800 text-[11px] font-bold rounded-lg border border-purple-200 shadow-sm hover:bg-purple-50 transition-colors"
+              className="py-1.5 px-2 bg-white text-purple-800 text-xs font-bold rounded-lg border border-purple-200 shadow-sm hover:bg-purple-50 transition-colors"
             >
               Admin
             </button>
@@ -106,11 +108,11 @@ export const LoginPage: React.FC = () => {
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-zinc-200 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label htmlFor="login-email" className="block text-xs font-semibold text-zinc-700 mb-1">
                 Email address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="login-email"
                   type="email"
@@ -125,13 +127,13 @@ export const LoginPage: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-zinc-700">Password</label>
-                <Link to="/forgot-password" className="text-[11px] text-emerald-700 hover:underline">
+                <label htmlFor="login-password" className="text-xs font-semibold text-zinc-700">Password</label>
+                <Link to="/forgot-password" className="text-xs text-emerald-700 hover:underline">
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="login-password"
                   type="password"

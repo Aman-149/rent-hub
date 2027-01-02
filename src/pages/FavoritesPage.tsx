@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, SearchX, ArrowRight } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Property } from '../types';
 import { api } from '../services/api';
 import { PropertyCard } from '../components/properties/PropertyCard';
 import { useToast } from '../components/common/Toast';
 
 export const FavoritesPage: React.FC = () => {
+  usePageTitle('Saved properties');
   const [favorites, setFavorites] = useState<Property[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { showToast } = useToast();

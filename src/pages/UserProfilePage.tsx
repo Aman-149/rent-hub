@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { User, KeyRound } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../store/authContext';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export const UserProfilePage: React.FC = () => {
+  usePageTitle('Profile');
   const { user, updateProfile } = useAuth();
   const { showToast } = useToast();
 
@@ -98,11 +100,11 @@ export const UserProfilePage: React.FC = () => {
 
               <div className="mt-6 pt-6 border-t border-zinc-100 text-left text-xs space-y-2 text-zinc-600">
                 <div className="flex justify-between">
-                  <span className="text-zinc-400">Account Status:</span>
+                  <span className="text-zinc-500">Account Status:</span>
                   <span className="font-semibold text-emerald-700 capitalize">{user.status}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-400">Member Since:</span>
+                  <span className="text-zinc-500">Member Since:</span>
                   <span className="font-semibold text-zinc-700">
                     {new Date(user.createdAt).toLocaleDateString()}
                   </span>
@@ -119,10 +121,10 @@ export const UserProfilePage: React.FC = () => {
 
               <form onSubmit={handleProfileSave} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="userprofile-full-name" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Full Name
                   </label>
-                  <input
+                  <input id="userprofile-full-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -132,10 +134,10 @@ export const UserProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="userprofile-email-address" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Email Address (Read-only)
                   </label>
-                  <input
+                  <input id="userprofile-email-address"
                     type="email"
                     value={user.email}
                     disabled
@@ -144,10 +146,10 @@ export const UserProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="userprofile-phone-number" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Phone Number
                   </label>
-                  <input
+                  <input id="userprofile-phone-number"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
@@ -158,10 +160,10 @@ export const UserProfilePage: React.FC = () => {
 
                 {user.role === 'landlord' && (
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                    <label htmlFor="userprofile-landlord-bio-experience" className="block text-xs font-semibold text-zinc-700 mb-1">
                       Landlord Bio / Experience
                     </label>
-                    <textarea
+                    <textarea id="userprofile-landlord-bio-experience"
                       rows={3}
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
@@ -192,10 +194,10 @@ export const UserProfilePage: React.FC = () => {
 
               <form onSubmit={handlePasswordChange} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  <label htmlFor="userprofile-current-password" className="block text-xs font-semibold text-zinc-700 mb-1">
                     Current Password
                   </label>
-                  <input
+                  <input id="userprofile-current-password"
                     type="password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
@@ -207,10 +209,10 @@ export const UserProfilePage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                    <label htmlFor="userprofile-new-password" className="block text-xs font-semibold text-zinc-700 mb-1">
                       New Password
                     </label>
-                    <input
+                    <input id="userprofile-new-password"
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -221,10 +223,10 @@ export const UserProfilePage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                    <label htmlFor="userprofile-confirm-new-password" className="block text-xs font-semibold text-zinc-700 mb-1">
                       Confirm New Password
                     </label>
-                    <input
+                    <input id="userprofile-confirm-new-password"
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

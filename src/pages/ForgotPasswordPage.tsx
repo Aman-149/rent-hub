@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export const ForgotPasswordPage: React.FC = () => {
+  usePageTitle('Reset password');
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -60,12 +62,12 @@ export const ForgotPasswordPage: React.FC = () => {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label htmlFor="forgotpassword-email-address" className="block text-xs font-semibold text-zinc-700 mb-1">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input id="forgotpassword-email-address"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

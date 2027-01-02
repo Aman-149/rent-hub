@@ -22,11 +22,6 @@ export const PRESET_PROPERTY_IMAGES = [
   },
   {
     category: 'Bedroom',
-    url: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef7?w=1200&auto=format&fit=crop&q=80',
-    title: 'Cozy Master Bedroom'
-  },
-  {
-    category: 'Bedroom',
     url: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=1200&auto=format&fit=crop&q=80',
     title: 'Contemporary Bedroom Suite'
   },

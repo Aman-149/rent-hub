@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   User as UserIcon
 } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { formatAmount } from '../utils/format';
 import { Conversation, Message } from '../types';
 import { api, mediaUrl } from '../services/api';
@@ -37,6 +38,7 @@ function formatDay(iso: string) {
 }
 
 export const MessagesPage: React.FC = () => {
+  usePageTitle('Messages');
   const [searchParams, setSearchParams] = useSearchParams();
   const activeConvParam = searchParams.get('conv');
   const { user } = useAuth();
@@ -176,7 +178,7 @@ export const MessagesPage: React.FC = () => {
 
               {/* Search Bar */}
               <div className="relative mt-3">
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search conversations..."
@@ -190,9 +192,9 @@ export const MessagesPage: React.FC = () => {
             {/* Conversation Threads */}
             <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-zinc-100">
               {isLoadingList ? (
-                <div className="p-8 text-center text-xs text-zinc-400">Loading chats...</div>
+                <div className="p-8 text-center text-xs text-zinc-500">Loading chats...</div>
               ) : filteredConversations.length === 0 ? (
-                <div className="p-8 text-center text-xs text-zinc-400">
+                <div className="p-8 text-center text-xs text-zinc-500">
                   No conversations found. Inquire about properties or message hosts to chat.
                 </div>
               ) : (
@@ -215,7 +217,7 @@ export const MessagesPage: React.FC = () => {
                           <UserIcon className="w-5 h-5 text-zinc-500" />
                         </div>
                         {conv.unreadCount > 0 && (
-                          <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
+                          <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-600 text-white text-xs font-bold rounded-full flex items-center justify-center ring-2 ring-white">
                             {conv.unreadCount}
                           </span>
                         )}
@@ -226,7 +228,7 @@ export const MessagesPage: React.FC = () => {
                           <h4 className="text-xs font-bold text-zinc-900 truncate">
                             {conv.otherUser?.name}
                           </h4>
-                          <span className="text-[10px] text-zinc-500 shrink-0 ml-2">
+                          <span className="text-xs text-zinc-500 shrink-0 ml-2">
                             {conv.lastMessage?.createdAt &&
                               (formatDay(conv.lastMessage.createdAt) === 'Today'
                                 ? formatTime(conv.lastMessage.createdAt)
@@ -235,7 +237,7 @@ export const MessagesPage: React.FC = () => {
                         </div>
 
                         {conv.property && (
-                          <span className="text-[11px] text-emerald-700 font-medium truncate block mt-0.5">
+                          <span className="text-xs text-emerald-700 font-medium truncate block mt-0.5">
                             🏠 {conv.property.title}
                           </span>
                         )}
@@ -260,6 +262,7 @@ export const MessagesPage: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setSelectedConvId(null)}
+                      aria-label="Back to conversations"
                       className="md:hidden p-1.5 text-zinc-500 hover:text-zinc-900 rounded-lg"
                     >
                       <ArrowLeft className="w-5 h-5" />
@@ -270,12 +273,12 @@ export const MessagesPage: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3 className="text-sm font-bold text-zinc-900">{selectedConv.otherUser?.name}</h3>
-                        <span className="px-2 py-0.5 text-[10px] font-bold rounded capitalize bg-zinc-100 text-zinc-700">
+                        <span className="px-2 py-0.5 text-xs font-bold rounded capitalize bg-zinc-100 text-zinc-700">
                           {selectedConv.otherUser?.role}
                         </span>
                       </div>
                       {selectedConv.otherUser?.phone && (
-                        <p className="text-[11px] text-zinc-500">{selectedConv.otherUser.phone}</p>
+                        <p className="text-xs text-zinc-500">{selectedConv.otherUser.phone}</p>
                       )}
                     </div>
                   </div>
@@ -293,7 +296,7 @@ export const MessagesPage: React.FC = () => {
                       />
                       <div className="text-left">
                         <div className="font-semibold text-zinc-900 truncate max-w-[140px]">{selectedConv.property.title}</div>
-                        <div className="text-[11px] text-emerald-700 font-bold">{formatAmount(selectedConv.property.price)} ETB</div>
+                        <div className="text-xs text-emerald-700 font-bold">{formatAmount(selectedConv.property.price)} ETB</div>
                       </div>
                     </Link>
                   )}
@@ -306,9 +309,9 @@ export const MessagesPage: React.FC = () => {
                   className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4"
                 >
                   {isLoadingMessages ? (
-                    <div className="text-center py-10 text-xs text-zinc-400">Loading chat history...</div>
+                    <div className="text-center py-10 text-xs text-zinc-500">Loading chat history...</div>
                   ) : messages.length === 0 ? (
-                    <div className="text-center py-16 text-xs text-zinc-400">
+                    <div className="text-center py-16 text-xs text-zinc-500">
                       Send a message to begin discussing details with {selectedConv.otherUser?.name}.
                     </div>
                   ) : (
@@ -322,7 +325,7 @@ export const MessagesPage: React.FC = () => {
                           className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                         >
                           {startsDay && (
-                            <div className="self-center mb-4 text-[11px] font-semibold text-zinc-500">{day}</div>
+                            <div className="self-center mb-4 text-xs font-semibold text-zinc-500">{day}</div>
                           )}
                           <div
                             className={`max-w-[75%] sm:max-w-[65%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-sm ${
@@ -333,13 +336,13 @@ export const MessagesPage: React.FC = () => {
                           >
                             <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                           </div>
-                          <div className="flex items-center gap-1 mt-1 text-[10px] text-zinc-400 px-1">
+                          <div className="flex items-center gap-1 mt-1 text-xs text-zinc-500 px-1">
                             <span>{formatTime(msg.createdAt)}</span>
                             {isMe && (
                               msg.isRead ? (
                                 <CheckCheck className="w-3 h-3 text-emerald-600" />
                               ) : (
-                                <Check className="w-3 h-3 text-zinc-400" />
+                                <Check className="w-3 h-3 text-zinc-500" />
                               )
                             )}
                           </div>
@@ -354,6 +357,7 @@ export const MessagesPage: React.FC = () => {
                   <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                     <input
                       id="input-chat-message"
+                      aria-label="Your message"
                       type="text"
                       placeholder="Type your message here..."
                       value={newMessage}
@@ -362,6 +366,7 @@ export const MessagesPage: React.FC = () => {
                     />
                     <button
                       id="btn-send-message"
+                      aria-label="Send message"
                       type="submit"
                       disabled={!newMessage.trim()}
                       className="p-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-2xl transition-colors shadow-sm"
@@ -373,7 +378,7 @@ export const MessagesPage: React.FC = () => {
               </>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                <div className="w-16 h-16 bg-zinc-100 rounded-3xl flex items-center justify-center text-zinc-400 mb-4">
+                <div className="w-16 h-16 bg-zinc-100 rounded-3xl flex items-center justify-center text-zinc-500 mb-4">
                   <MessageSquare className="w-8 h-8" />
                 </div>
                 <h3 className="text-base font-bold text-zinc-900">Select a conversation</h3>

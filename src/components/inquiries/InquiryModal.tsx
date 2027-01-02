@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, Send, Info } from 'lucide-react';
+import { Modal } from '../common/Modal';
 import { formatAmount } from '../../utils/format';
 import { Property } from '../../types';
 import { api, mediaUrl } from '../../services/api';
@@ -62,22 +63,19 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-      <div
-        id="inquiry-modal"
-        className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-zinc-200 overflow-hidden"
-      >
+    <Modal labelledBy="inquiry-title" onClose={onClose} className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-zinc-200">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 bg-zinc-50/50">
           <div>
-            <h3 className="text-base font-bold text-zinc-900">Schedule a Viewing / Send Inquiry</h3>
+            <h2 id="inquiry-title" className="text-base font-bold text-zinc-900">Schedule a Viewing / Send Inquiry</h2>
             <p className="text-xs text-zinc-500 truncate max-w-xs mt-0.5">
               {property.title}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-zinc-400 hover:text-zinc-600 rounded-full hover:bg-zinc-100 transition-colors"
+            aria-label="Close"
+            className="p-2 text-zinc-500 hover:text-zinc-600 rounded-full hover:bg-zinc-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -95,18 +93,18 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             <div className="flex-1 min-w-0">
               <span className="text-xs font-semibold text-emerald-700">{formatAmount(property.price)} ETB / mo</span>
               <h4 className="text-xs font-bold text-zinc-900 truncate">{property.title}</h4>
-              <p className="text-[11px] text-zinc-500">{property.neighborhood}, {property.city}</p>
+              <p className="text-xs text-zinc-500">{property.neighborhood}, {property.city}</p>
             </div>
           </div>
 
           {/* Preferred Date & Time */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+              <label htmlFor="inquiry-preferred-viewing-date" className="block text-xs font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-zinc-500" />
                 Preferred Viewing Date
               </label>
-              <input
+              <input id="inquiry-preferred-viewing-date"
                 type="date"
                 value={preferredDate}
                 min={new Date().toISOString().split('T')[0]}
@@ -116,11 +114,11 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-zinc-400" />
+              <label htmlFor="inquiry-preferred-time" className="block text-xs font-semibold text-zinc-700 mb-1 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-zinc-500" />
                 Preferred Time
               </label>
-              <select
+              <select id="inquiry-preferred-time"
                 value={preferredTime}
                 onChange={(e) => setPreferredTime(e.target.value)}
                 className="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
@@ -135,10 +133,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
           {/* Message textarea */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label htmlFor="inquiry-your-message-to-landlord" className="block text-xs font-semibold text-zinc-700 mb-1">
               Your Message to Landlord
             </label>
-            <textarea
+            <textarea id="inquiry-your-message-to-landlord"
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -148,7 +146,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             />
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-zinc-500 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
+          <div className="flex items-center gap-2 text-xs text-zinc-500 bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
             <Info className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>The landlord will see your name, email and phone number with this inquiry.</span>
           </div>
@@ -172,7 +170,6 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

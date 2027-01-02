@@ -1,7 +1,8 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { AuthProvider, useAuth } from './store/authContext';
 import { ToastProvider } from './components/common/Toast';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ChatWidget } from './components/common/ChatWidget';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -21,6 +22,7 @@ import { LandlordDashboard } from './pages/LandlordDashboard';
 import { AddEditPropertyPage } from './pages/AddEditPropertyPage';
 import { RenterDashboard } from './pages/RenterDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { UserRole } from './types';
 
 // Protected Route Guard
@@ -58,14 +60,33 @@ const HideOnMessages: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <div hidden={pathname === '/messages'}>{children}</div>;
 };
 
+// A followed link starts at the top of the new page. Back and forward keep their place.
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  React.useEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
+
+const PageErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <ErrorBoundary resetKey={useLocation().pathname}>{children}</ErrorBoundary>
+);
+
 export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
           <div className="flex flex-col min-h-screen font-sans antialiased text-zinc-900 bg-white selection:bg-emerald-500 selection:text-white">
+            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-600 focus:text-white focus:rounded-xl">
+              Skip to content
+            </a>
+            <ScrollToTop />
             <Navbar />
-            <main className="flex-1">
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+              <PageErrorBoundary>
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<HomePage />} />
@@ -149,8 +170,9 @@ export function App() {
                 />
 
                 {/* Fallback */}
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
+              </PageErrorBoundary>
             </main>
             <HideOnMessages>
               <Footer />

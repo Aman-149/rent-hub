@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building, LayoutGrid, List, SearchX } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Property } from '../types';
 import { api } from '../services/api';
 import { PropertyCard } from '../components/properties/PropertyCard';
@@ -38,6 +39,7 @@ function toSearchParams(filters: Filters) {
 }
 
 export const BrowsePropertiesPage: React.FC = () => {
+  usePageTitle('Browse rentals');
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [properties, setProperties] = useState<Property[]>([]);
@@ -118,6 +120,8 @@ export const BrowsePropertiesPage: React.FC = () => {
           <div className="hidden sm:flex items-center gap-2">
             <button
               onClick={() => setViewMode('grid')}
+              aria-label="Show as grid"
+              aria-pressed={viewMode === 'grid'}
               className={`p-2 rounded-lg border transition-colors ${
                 viewMode === 'grid'
                   ? 'bg-zinc-900 text-white border-zinc-900'
@@ -129,6 +133,8 @@ export const BrowsePropertiesPage: React.FC = () => {
             </button>
             <button
               onClick={() => setViewMode('list')}
+              aria-label="Show as list"
+              aria-pressed={viewMode === 'list'}
               className={`p-2 rounded-lg border transition-colors ${
                 viewMode === 'list'
                   ? 'bg-zinc-900 text-white border-zinc-900'
@@ -166,7 +172,7 @@ export const BrowsePropertiesPage: React.FC = () => {
           </div>
         ) : properties.length === 0 ? (
           <div className="bg-white rounded-3xl border border-zinc-200 p-12 text-center max-w-lg mx-auto my-8 shadow-sm">
-            <div className="w-16 h-16 bg-zinc-100 rounded-2xl flex items-center justify-center text-zinc-400 mx-auto mb-4">
+            <div className="w-16 h-16 bg-zinc-100 rounded-2xl flex items-center justify-center text-zinc-500 mx-auto mb-4">
               <SearchX className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-zinc-900">No properties found</h3>

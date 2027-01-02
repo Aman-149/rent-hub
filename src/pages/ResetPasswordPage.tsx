@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Building2, ArrowLeft } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
 
 export const ResetPasswordPage: React.FC = () => {
+  usePageTitle('Choose a new password');
   const { showToast } = useToast();
   const navigate = useNavigate();
   // The token sits after "#" so it is never sent to the web server or its logs.
@@ -73,7 +75,7 @@ export const ResetPasswordPage: React.FC = () => {
                   className={inputClass}
                   required
                 />
-                <p className="text-[11px] text-zinc-500 mt-1">At least 6 characters.</p>
+                <p className="text-xs text-zinc-500 mt-1">At least 6 characters.</p>
               </div>
 
               <div>

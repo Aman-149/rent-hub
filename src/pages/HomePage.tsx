@@ -13,6 +13,7 @@ import {
   Home,
   MessageSquare
 } from 'lucide-react';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { formatAmount } from '../utils/format';
 import { Property } from '../types';
 import { api, mediaUrl } from '../services/api';
@@ -20,6 +21,7 @@ import { PropertyCard } from '../components/properties/PropertyCard';
 import { useAuth } from '../store/authContext';
 
 export const HomePage: React.FC = () => {
+  usePageTitle();
   const navigate = useNavigate();
   const { isAuthenticated, user, quickLogin } = useAuth();
 
@@ -101,11 +103,11 @@ export const HomePage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* Keyword */}
                 <div className="lg:col-span-1">
-                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
+                  <label htmlFor="hero-input-q" className="block text-xs font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Keywords / Address
                   </label>
                   <div className="relative">
-                    <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       id="hero-input-q"
                       type="text"
@@ -119,7 +121,7 @@ export const HomePage: React.FC = () => {
 
                 {/* Location */}
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
+                  <label htmlFor="hero-select-neighborhood" className="block text-xs font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Neighborhood
                   </label>
                   <select
@@ -142,7 +144,7 @@ export const HomePage: React.FC = () => {
 
                 {/* Property Type */}
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
+                  <label htmlFor="hero-select-type" className="block text-xs font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Property Type
                   </label>
                   <select
@@ -162,7 +164,7 @@ export const HomePage: React.FC = () => {
 
                 {/* Max Price */}
                 <div>
-                  <label className="block text-[11px] font-bold text-zinc-600 uppercase tracking-wider mb-1">
+                  <label htmlFor="hero-input-max-price" className="block text-xs font-bold text-zinc-600 uppercase tracking-wider mb-1">
                     Max Rent (ETB)
                   </label>
                   <input
@@ -179,7 +181,7 @@ export const HomePage: React.FC = () => {
               {/* Submit Action & Quick Neighborhood tags */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-zinc-100">
                 <div className="flex items-center gap-1.5 text-xs text-zinc-500 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-                  <span className="font-semibold text-zinc-400">Popular:</span>
+                  <span className="font-semibold text-zinc-500">Popular:</span>
                   {['Bole', 'Kazanchis', 'CMC', 'Old Airport'].map(loc => (
                     <button
                       key={loc}
@@ -267,14 +269,14 @@ export const HomePage: React.FC = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-zinc-950/30 to-transparent" />
                   <div className="absolute bottom-3 left-3 right-3 text-white">
-                    <div className="flex items-center gap-1 text-[11px] text-emerald-300 font-semibold mb-0.5">
+                    <div className="flex items-center gap-1 text-xs text-emerald-300 font-semibold mb-0.5">
                       <MapPin className="w-3 h-3" />
                       <span>{loc.count} {loc.count === 1 ? 'Listing' : 'Listings'}</span>
                     </div>
                     <h3 className="text-base font-bold truncate group-hover:text-emerald-300 transition-colors">
                       {loc.name}
                     </h3>
-                    <p className="text-[11px] text-zinc-300 font-medium">
+                    <p className="text-xs text-zinc-300 font-medium">
                       Avg: {formatAmount(loc.avgPrice)} ETB
                     </p>
                   </div>
